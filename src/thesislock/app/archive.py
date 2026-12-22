@@ -60,9 +60,11 @@ def read_zip(data: bytes) -> dict[str, str]:
             with archive.open(member) as stream:
                 raw = stream.read(MAX_FILE_BYTES + 1)
         except (zipfile.BadZipFile, RuntimeError, NotImplementedError, EOFError, OSError) as error:
-            raise AppError("bad_archive") from error
+            raise AppError("bad_archive", path=path) from error
         total += len(raw)
-        if len(raw) > MAX_FILE_BYTES or total > MAX_TOTAL_BYTES:
+        if len(raw) > MAX_FILE_BYTES:
+            raise AppError("archive_too_large", 413, path=path)
+        if total > MAX_TOTAL_BYTES:
             raise AppError("archive_too_large", 413)
         try:
             files[path] = raw.decode("utf-8-sig").replace("\r\n", "\n")

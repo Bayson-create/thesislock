@@ -22,6 +22,14 @@ REVIEW_CHUNK = 12_000
 REVIEW_LIMIT = 12
 
 
+def _found(text: str, passage: str) -> bool:
+    try:
+        locate(text, passage)
+    except AnchorError:
+        return False
+    return True
+
+
 class Service:
     def __init__(
         self, store: Store, model: Model | None = None, crossref_transport: httpx.AsyncBaseTransport | None = None
@@ -109,8 +117,12 @@ class Service:
         }
 
     def suggestions(self, project_id: str, path: str) -> list[dict[str, Any]]:
-        """Open suggestions that still have a place in the text. The rest are marked stale."""
+        """Open suggestions that still have a place in the text. The others wait as stale until it is back."""
         current = self.store.file(project_id, path)
+        for row in self.store.suggestions(project_id, path, "stale"):
+            # Without a time it was replaced by a newer rewrite and stays away.
+            if row["resolved_at"] and _found(current["content"], row["original"]):
+                self.store.reopen_suggestion(row["id"])
         views = []
         for row in self.store.suggestions(project_id, path):
             try:
@@ -178,18 +190,15 @@ class Service:
 
     def closed(self, project_id: str, path: str) -> list[dict[str, Any]]:
         """Rewrites that are no longer open, the latest first. `lost` ones have no place in the text at present."""
+        self.suggestions(project_id, path)  # Clients ask for both lists at once, so either call sorts them.
         text = self.store.file(project_id, path)["content"]
         rows = [r for s in ("accepted", "dismissed", "stale") for r in self.store.suggestions(project_id, path, s)]
         # A rewrite that a newer one for the same passage replaced is not worth a line of its own.
         rows = [r for r in rows if r["resolved_at"]]
         views = []
         for row in sorted(rows, key=lambda r: str(r["resolved_at"]), reverse=True)[:MAX_CLOSED]:
-            try:
-                locate(text, row["replacement" if row["status"] == "accepted" else "original"])
-                lost = False
-            except AnchorError:
-                lost = True
-            views.append({**self._view(row), "lost": lost})
+            passage = row["replacement" if row["status"] == "accepted" else "original"]
+            views.append({**self._view(row), "lost": not _found(text, passage)})
         return views
 
     def withdraw(self, project_id: str, suggestion_id: str) -> Row:

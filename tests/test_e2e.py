@@ -289,3 +289,13 @@ def test_unsaved_words_are_in_the_export_and_survive_an_import(page, tmp_path):
     page.get_by_label("Thesis", exact=True).select_option(label="Moss Roofs")
     page.get_by_role("button", name="04-results.md").click()
     page.get_by_text("Quokka.").wait_for()
+
+
+def test_a_rewrite_of_an_edited_sentence_is_shown_as_handled(page):
+    page.locator(".cm-content").get_by_text("rooms below").first.click()
+    page.keyboard.type("x")
+    page.get_by_role("button", name="Save").click()
+    page.locator(".toast").get_by_role("button", name="Review").click()
+    line = page.locator(".closed li").first
+    line.get_by_text("Text changed since").wait_for()
+    line.get_by_role("button", name="Copy rewrite").wait_for()

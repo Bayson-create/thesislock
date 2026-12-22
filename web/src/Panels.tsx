@@ -26,7 +26,7 @@ export function Issues({ items, files, content, active, tr, busy, onShow, onFix,
   return (
     <>
       {!items.length && <p className="empty">{t("noIssues")}</p>}
-      <ul className="rows" hidden={!items.length}>
+      <ul className="rows issues" hidden={!items.length}>
         {items.map((f) => {
           const [old, fixed] = f.fix === null ? [] : preview(f, content, at);
           return (
@@ -182,6 +182,7 @@ export function Versions({ client, path, version, content, tr, busy, onRestore }
             <b className="number">{v.version}</b>
             <span className="grow">{tr.reason(v.reason)}{v.excerpt && <span className="preview">{v.excerpt}</span>}<time>{time.format(new Date(v.created_at))}</time></span>
             {v.version === version && <span className="status">{tr.t("current")}</span>}
+            {v.version !== version && <Icon name="next" size={16} />}
           </button>
           {open?.n === v.version && (
             <div className="version-body">

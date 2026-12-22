@@ -98,6 +98,12 @@ describe("answerOnly", () => {
     ["改写如下：泵运行了 36 小时。", "泵运行了 36 小时。"],
     ["泵运行了 36 小时。\n以上结果表明泵是可靠的。", "泵运行了 36 小时。\n以上结果表明泵是可靠的。"],
     ["泵运行了 36 小时。\n如果温度升高，流量会下降。", "泵运行了 36 小时。\n如果温度升高，流量会下降。"],
+    ["Here's the revised passage: It ran for 36 h.", "It ran for 36 h."],
+    ["好的，修改后的句子如下：泵运行了 36 小时。", "泵运行了 36 小时。"],
+    ["泵运行了 36 小时。\n需要我再精简一些吗？", "泵运行了 36 小时。"],
+    ["泵运行了 36 小时。\n需要我们进一步研究。", "泵运行了 36 小时。\n需要我们进一步研究。"],
+    ["泵运行了 36 小时。\n希望这项研究能帮助设计者。", "泵运行了 36 小时。\n希望这项研究能帮助设计者。"],
+    ["泵运行了 36 小时。\n我保留了对照组。", "泵运行了 36 小时。\n我保留了对照组。"],
     ["The revised model has two parts: a pump and a valve.", "The revised model has two parts: a pump and a valve."],
     ['"One" and "two"', '"One" and "two"'],
   ])("takes the passage out of %j", (answer, passage) => {

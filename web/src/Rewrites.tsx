@@ -160,6 +160,7 @@ export function RewriteList({ items, active, tr, busy, onOpen, onAccept, onDismi
 /** What was accepted or dismissed stays here, so a change of mind is never too late. */
 export function Closed({ items, tr, busy, onTakeBack }: { items: Suggestion[]; tr: Translator; busy: boolean; onTakeBack(item: Suggestion): void }) {
   const { t } = tr;
+  const [copied, setCopied] = useState("");
   if (!items.length) return null;
   return (
     <details className="closed">
@@ -170,7 +171,9 @@ export function Closed({ items, tr, busy, onTakeBack }: { items: Suggestion[]; t
             <div className="row">
               <span className="grow"><span className="status">{[item.status !== "stale" && t(item.status === "accepted" ? "accepted" : "dismissed"), item.lost && t("textChanged")].filter(Boolean).join(" · ") || t("textChanged")}</span><span className="snippet">{item.replacement}</span></span>
             </div>
-            {!item.lost && <button disabled={busy} onClick={() => onTakeBack(item)}>{t("takeBack")}</button>}
+            {item.lost
+              ? <button onClick={() => void navigator.clipboard.writeText(item.replacement).then(() => setCopied(item.id))}>{t(copied === item.id ? "copied" : "copyRewrite")}</button>
+              : <button disabled={busy} onClick={() => onTakeBack(item)}>{t("takeBack")}</button>}
           </li>
         ))}
       </ul>

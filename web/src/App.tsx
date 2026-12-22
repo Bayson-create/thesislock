@@ -10,7 +10,7 @@ import { offsets, proseAt } from "./text";
 
 type Tab = "rewrites" | "issues" | "versions" | "checklist";
 type Pane = "files" | "text" | "review";
-interface Toast { text: string; bad?: boolean; undo?: () => void; conflict?: number }
+interface Toast { text: string; bad?: boolean; undo?: () => void; conflict?: number; show?: () => void }
 
 const VERDICT_SIGN: Record<Suggestion["lock"]["verdict"], IconName> = { kept: "lock", confirm: "eye", blocked: "broken" };
 const ISSUE_SIGN: Record<Finding["severity"], IconName> = { error: "stop", warning: "warn", info: "hint" };
@@ -232,10 +232,24 @@ export function App() {
     const text = editor.current?.text() ?? now.content;
     return text === now.content ? now : client.save(row.path, text, now.version);
   };
+  const showHandled = () => {
+    setPane("review");
+    setTab("rewrites");
+    setToast(null);
+    requestAnimationFrame(() => {
+      const list = document.querySelector<HTMLDetailsElement>(".closed");
+      if (!list) return;
+      list.open = true;
+      list.scrollIntoView({ block: "start" });
+    });
+  };
   const save = () => {
     // Saving while something else runs is remembered, never dropped.
     if (busy) saveAgain.current = true;
-    else void act(async () => void (await refresh(projectId, (await saved()).path)));
+    else void act(async () => {
+      const left = await refresh(projectId, (await saved()).path);
+      if (left.length < suggestions.length) setToast({ text: t("setAside"), show: showHandled });
+    });
   };
   useEffect(() => {
     if (busy || !saveAgain.current) return;
@@ -458,16 +472,16 @@ export function App() {
       <main className="sheet">
         {file ? (
           <>
-            <div className="bar">
+            <div className={`bar ${dirty ? "dirty" : ""}`}>
               <h2>{file.path}</h2>
               <span className={`savestate ${dirty ? "dirty" : ""}`} role="status">
                 {dirty ? t("unsaved") : t("version", { n: file.version })}
               </span>
               <span className="grow" />
               {dirty && <button disabled={busy} onClick={save}>{t("save")}</button>}
-              <button className={active && tab === "rewrites" ? undefined : "primary"} disabled={busy} onMouseDown={(e) => e.preventDefault()} onClick={compose}>
-                <Icon name="pen" />{t("rewrite")}
-              </button>
+              {!file.path.endsWith(".bib") && (
+                <button className="rewrite" disabled={busy} onMouseDown={(e) => e.preventDefault()} onClick={compose}><Icon name="pen" />{t("rewrite")}</button>
+              )}
             </div>
             <Editor key={`${projectId}/${file.path}`} ref={editor} path={file.path} base={file.content}
               label={t("editor", { path: file.path })} ranges={marks}
@@ -480,9 +494,10 @@ export function App() {
             )}
             {issue && tab === "issues" && (
               <div className="pointed">
-                <button className={`round ${issue.severity}`} aria-label={t("review")} onClick={() => setPane("review")}><span className="sign"><Icon name={ISSUE_SIGN[issue.severity]} /></span></button>
+                <span className={issue.severity}><span className="sign"><Icon name={ISSUE_SIGN[issue.severity]} /></span></span>
                 <span className="grow">{tr.rule(issue)}</span>
                 {issue.fix !== null && <button disabled={busy} onClick={() => fix(issue)}>{t("fix")}</button>}
+                <button onClick={() => setPane("review")}>{t("review")}</button>
               </div>
             )}
           </>
@@ -597,6 +612,7 @@ export function App() {
           <div className={`toast ${toast.bad ? "bad" : ""}`}>
             <Icon name={toast.bad ? "warn" : "check"} />
             <span className="grow">{toast.text}</span>
+            {toast.show && <button onClick={toast.show}>{t("review")}</button>}
             {toast.undo && <button onClick={toast.undo}>{t("undo")}</button>}
             {toast.conflict && (
               <>
@@ -613,7 +629,7 @@ export function App() {
         <p id="remove-title">{t("removeAsk", { name: project?.name ?? "" })}</p>
         <footer>
           <button onClick={() => setRemoving(false)}>{t("cancel")}</button>
-          <button className="danger" onClick={() => { setRemoving(false); void act(async () => { await client.remove(); await loadState(); }); }}>
+          <button className="danger" onClick={() => { setRemoving(false); void act(async () => { await client.remove(); await loadState(); setToast({ text: t("removed") }); }); }}>
             {t("removeYes")}
           </button>
         </footer>

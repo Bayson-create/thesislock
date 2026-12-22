@@ -400,14 +400,13 @@ def test_an_open_rewrite_whose_sentence_was_edited_is_not_lost(service, project)
     propose(service, project, "The pump ran for 36 hours", "The pump turned for 36 hours")
     item = propose(service, project, "The pump ran for 36 hours", "The pump worked for 36 hours")
     service.store.save(project, "main.md", TEXT.replace("The pump ran", "Pumps ran"), 1, "edit")
-    assert service.suggestions(project, "main.md") == []
     # The first rewrite was replaced by the second one and is not listed.
     assert [(c["id"], c["lost"]) for c in service.closed(project, "main.md")] == [(item["id"], True)]
     with pytest.raises(Conflict):
         service.withdraw(project, item["id"])
     service.restore(project, "main.md", 1, 2)
-    assert [c["lost"] for c in service.closed(project, "main.md")] == [False]
-    service.withdraw(project, item["id"])
+    # The sentence is back, and so is its rewrite.
+    assert service.closed(project, "main.md") == []
     assert [s["id"] for s in service.suggestions(project, "main.md")] == [item["id"]]
 
 

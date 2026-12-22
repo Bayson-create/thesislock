@@ -184,8 +184,8 @@ export function putBack(before: string, after: string, left: Token[], right: Tok
     .reduce((text, { from, to }) => text.slice(0, to!.start) + before.slice(from!.start, from!.end) + text.slice(to!.end), after);
 }
 
-const PREAMBLE = /^(?:(?:当然可以|当然|好的|没问题|sure|certainly|absolutely|of course)[！!。.]\s*\n+|(?:[^\n：:]{0,10}[，,！!]\s*)?(?:改写|修改|润色)后?(?:如下|的?版本|的?句子)[:：]\s*|(?:好的|当然|没问题|以下是|下面是|改写|修改|润色|sure|certainly|absolutely|great|of course|here(?:'s|’s| is| are)|okay|the revised)[^\n]{0,80}[:：]\s*(?:\n+|(?=["“「])))/i;
-const FAREWELL = /\n\s*(?:let me know|hope (?:this|that)|i hope|would you like|feel free|if you(?:'d|’d| would| want| need)|i(?:'ve|’ve| have) (?:kept|preserved|tightened|shortened)|如果[^\n]*(?:告诉我|我可以|随时)|如需[^\n]*(?:告诉我|我可以|随时)|需要我|希望(?:这|对你|能帮)|要不要我|我(?:已经?)?保留了|以上(?:是|为|就是)?(?:改写|修改|润色))[^\n]*$/i;
+const PREAMBLE = /^(?:(?:当然可以|当然|好的|没问题|sure|certainly|absolutely|of course)[！!。.]\s*\n+|(?:[^\n：:]{0,10}[，,！!]\s*)?(?:改写|修改|润色)后?(?:的?(?:版本|句子|段落|文字))?(?:如下)?[:：]\s*|(?:好的|当然|没问题|以下是|下面是|改写|修改|润色|sure|certainly|absolutely|great|of course|here(?:'s|’s| is| are)|okay|the revised)[^\n]{0,80}[:：]\s*(?:\n+|(?=["“「]))|(?:[^\n:,!]{0,12}[,!]\s*)?here(?:'s|’s| is) (?:the|a|my) (?:revised|rewritten|clearer|improved|edited)(?: (?:passage|version|sentence|paragraph|text))?:\s*)/i;
+const FAREWELL = /\n\s*(?:let me know|hope (?:this|that)|i hope|would you like|feel free|if you(?:'d|’d| would| want| need)|i(?:'ve|’ve| have) (?:kept|preserved|tightened|shortened)|如果[^\n]*(?:告诉我|我可以|随时)|如需[^\n]*(?:告诉我|我可以|随时)|(?:需要我|要不要我)[^\n]*[？?]\s*$|希望(?:这(?:个|样|版|次)|对你|能帮到)|我(?:已经?)?保留了[^\n]*(?:原文|数字|数据|引用|事实)|以上(?:是|为|就是)?(?:改写|修改|润色))[^\n]*$/i;
 const QUOTES: Record<string, string> = { '"': '"', "“": "”", "「": "」", "‘": "’" };
 
 /** The passage itself, without the greeting, code fence or quotation marks a chat model puts around it. */

@@ -63,7 +63,7 @@ export function LockView({ lock, before, after, tr }: { lock: Lock; before: stri
                 {tr.lock(risk.kind)}
                 {risk.kind !== "order" && (
                   <>
-                    {": "}
+                    {tr.t("colon")}
                     <b>{tr.risk(risk)}</b>
                   </>
                 )}
@@ -85,7 +85,7 @@ export function Stakes({ lock, before, after, tr }: { lock: Lock; before: string
   if (!rows.length) return null;
   return (
     <span className={`stakes ${lock.verdict}`}>
-      {rows.slice(0, 3).map(([one, two], i) => <span key={i}>{facts.length ? `${one} → ${two}` : [one, two].filter(Boolean).join(": ")}</span>)}
+      {rows.slice(0, 3).map(([one, two], i) => <span key={i}>{facts.length ? `${one} → ${two}` : [one, two].filter(Boolean).join(tr.t("colon"))}</span>)}
     </span>
   );
 }
