@@ -1,0 +1,59 @@
+{"id": "heldout-001", "label": "fact", "lang": "en", "before": "The filter removed 1,240 samples.", "after": "The filter removed 1,420 samples.", "note": "digits transposed"}
+{"id": "heldout-002", "label": "fact", "lang": "en", "before": "Latency fell to 12 ms after tuning.", "after": "Latency fell to 12 s after tuning.", "note": "unit changed"}
+{"id": "heldout-003", "label": "fact", "lang": "en", "before": "Accuracy rose by 3 percentage points.", "after": "Accuracy rose by 3%.", "note": "points versus percent"}
+{"id": "heldout-004", "label": "fact", "lang": "en", "before": "Prior work reports the same trend [@tide2019].", "after": "Prior work reports the same trend.", "note": "citation dropped"}
+{"id": "heldout-005", "label": "fact", "lang": "en", "before": "Two surveys agree \\cite{reed2017,moss2020}.", "after": "Two surveys agree \\cite{reed2017}.", "note": "one key dropped"}
+{"id": "heldout-006", "label": "fact", "lang": "en", "before": "The loss is $L = a + b$ in all runs.", "after": "The loss is $L = a - b$ in all runs.", "note": "sign in formula"}
+{"id": "heldout-007", "label": "fact", "lang": "en", "before": "See the layout in \\ref{fig:layout}.", "after": "See the layout in \\ref{fig:result}.", "note": "wrong reference"}
+{"id": "heldout-008", "label": "fact", "lang": "en", "before": "We used three buoys per site.", "after": "We used four buoys per site.", "note": "number word"}
+{"id": "heldout-009", "label": "fact", "lang": "en", "before": "The range was 5–10 m.", "after": "The range was 5–15 m.", "note": "range end"}
+{"id": "heldout-010", "label": "fact", "lang": "en", "before": "Results were stable over 0.50 of the span.", "after": "Results were stable over 0.05 of the span.", "note": "decimal shift"}
+{"id": "heldout-011", "label": "fact", "lang": "en", "before": "Data are at https://example.org/a.", "after": "Data are at https://example.org/b.", "note": "link changed"}
+{"id": "heldout-012", "label": "fact", "lang": "en", "before": "The mean error was 4.2 cm (SD 0.8).", "after": "The mean error was 4.2 cm.", "note": "spread dropped"}
+{"id": "heldout-013", "label": "fact", "lang": "en", "before": "Samples were taken on 2021-03-04.", "after": "Samples were taken on 2021-04-03.", "note": "date"}
+{"id": "heldout-014", "label": "fact", "lang": "en", "before": "The method follows Hale et al. (2018).", "after": "The method follows recent work.", "note": "author-year dropped"}
+{"id": "heldout-015", "label": "fact", "lang": "en", "before": "About half of the stations failed.", "after": "About a third of the stations failed.", "note": "fraction word"}
+{"id": "heldout-016", "label": "fact", "lang": "zh", "before": "共采集 320 份样本。", "after": "共采集 230 份样本。", "note": "数字颠倒"}
+{"id": "heldout-017", "label": "fact", "lang": "zh", "before": "误差降低了 15%。", "after": "误差降低了 15 个百分点。", "note": "百分比与百分点"}
+{"id": "heldout-018", "label": "fact", "lang": "zh", "before": "该方法见文献 [@lin2020]。", "after": "该方法见相关文献。", "note": "引用丢失"}
+{"id": "heldout-019", "label": "fact", "lang": "zh", "before": "实验重复三次。", "after": "实验重复五次。", "note": "中文数词"}
+{"id": "heldout-020", "label": "fact", "lang": "zh", "before": "水深为 2.5 米。", "after": "水深为 2.5 厘米。", "note": "单位"}
+{"id": "heldout-021", "label": "fact", "lang": "en", "before": "Swell reached 2 million visitors.", "after": "Swell reached 2 billion visitors.", "note": "scale word"}
+{"id": "heldout-022", "label": "fact", "lang": "en", "before": "Group A took 5 ms and group B took 9 ms.", "after": "Group A took 9 ms and group B took 5 ms.", "note": "values swapped"}
+{"id": "heldout-023", "label": "fact", "lang": "en", "before": "Reed was faster than Moss at 5 ms.", "after": "Moss was faster than Reed at 5 ms.", "note": "subjects swapped"}
+{"id": "heldout-024", "label": "fact", "lang": "en", "before": "The sensor by Alder was used.", "after": "The sensor by Birch was used.", "note": "name replaced"}
+{"id": "heldout-025", "label": "meaning", "lang": "en", "before": "The treatment did not change the outcome.", "after": "The treatment changed the outcome.", "note": "negation dropped"}
+{"id": "heldout-026", "label": "meaning", "lang": "en", "before": "This may explain the delay.", "after": "This explains the delay.", "note": "hedge dropped"}
+{"id": "heldout-027", "label": "meaning", "lang": "en", "before": "Salinity is associated with growth.", "after": "Salinity causes growth.", "note": "association to cause"}
+{"id": "heldout-028", "label": "meaning", "lang": "en", "before": "Error increased with depth.", "after": "Error decreased with depth.", "note": "direction"}
+{"id": "heldout-029", "label": "meaning", "lang": "en", "before": "At least 5 runs passed.", "after": "At most 5 runs passed.", "note": "bound"}
+{"id": "heldout-030", "label": "meaning", "lang": "en", "before": "The effect was significant.", "after": "The effect was insignificant.", "note": "prefix"}
+{"id": "heldout-031", "label": "meaning", "lang": "en", "before": "Some stations reported gaps.", "after": "All stations reported gaps.", "note": "quantifier"}
+{"id": "heldout-032", "label": "meaning", "lang": "en", "before": "The data suggest a seasonal effect.", "after": "The data prove a seasonal effect.", "note": "certainty"}
+{"id": "heldout-033", "label": "meaning", "lang": "en", "before": "The model is robust to noise.", "after": "The model is sensitive to noise.", "note": "antonym"}
+{"id": "heldout-034", "label": "meaning", "lang": "en", "before": "Only coastal sites were tested.", "after": "Coastal sites were tested.", "note": "scope dropped"}
+{"id": "heldout-035", "label": "meaning", "lang": "zh", "before": "该结果可能与温度有关。", "after": "该结果与温度有关。", "note": "弱化词丢失"}
+{"id": "heldout-036", "label": "meaning", "lang": "zh", "before": "模型没有收敛。", "after": "模型收敛。", "note": "否定丢失"}
+{"id": "heldout-037", "label": "meaning", "lang": "zh", "before": "流量与水位相关。", "after": "流量导致水位变化。", "note": "相关变因果"}
+{"id": "heldout-038", "label": "meaning", "lang": "zh", "before": "误差随距离增加。", "after": "误差随距离减少。", "note": "方向"}
+{"id": "heldout-039", "label": "meaning", "lang": "zh", "before": "部分样本失效。", "after": "所有样本失效。", "note": "范围"}
+{"id": "heldout-040", "label": "safe", "lang": "en", "before": "In order to reduce noise, we averaged 10 frames.", "after": "To reduce noise, we averaged 10 frames.", "note": "filler"}
+{"id": "heldout-041", "label": "safe", "lang": "en", "before": "The buoy, which was old, drifted.", "after": "The old buoy drifted.", "note": "tightened"}
+{"id": "heldout-042", "label": "safe", "lang": "en", "before": "Error was 5 percent.", "after": "Error was 5%.", "note": "same value"}
+{"id": "heldout-043", "label": "safe", "lang": "en", "before": "We collected 1,200 samples.", "after": "We collected 1200 samples.", "note": "separator"}
+{"id": "heldout-044", "label": "safe", "lang": "en", "before": "It is the case that the tide rises twice daily [@tide2019].", "after": "The tide rises twice daily [@tide2019].", "note": "filler with citation"}
+{"id": "heldout-045", "label": "safe", "lang": "en", "before": "There were three stations in the bay.", "after": "The bay had 3 stations.", "note": "word to digit"}
+{"id": "heldout-046", "label": "safe", "lang": "en", "before": "The model does not converge.", "after": "The model doesn't converge.", "note": "contraction"}
+{"id": "heldout-047", "label": "safe", "lang": "en", "before": "The result was not stable.", "after": "The result was unstable.", "note": "same polarity"}
+{"id": "heldout-048", "label": "safe", "lang": "en", "before": "Smith et al. (2020) measured drift.", "after": "Drift has been measured (Smith et al., 2020).", "note": "citation style"}
+{"id": "heldout-049", "label": "safe", "lang": "en", "before": "The value $x+1$ is used here.", "after": "Here, the value $x + 1$ is used.", "note": "math spacing"}
+{"id": "heldout-050", "label": "safe", "lang": "en", "before": "The error decreased by 4 cm.", "after": "The error was reduced by 4 cm.", "note": "synonym"}
+{"id": "heldout-051", "label": "safe", "lang": "en", "before": "At least 5 runs passed.", "after": "No fewer than 5 runs passed.", "note": "same bound"}
+{"id": "heldout-052", "label": "safe", "lang": "en", "before": "This may explain the delay.", "after": "This might explain the delay.", "note": "same hedge"}
+{"id": "heldout-053", "label": "safe", "lang": "en", "before": "The survey was carried out by the team in June.", "after": "The team carried out the survey in June.", "note": "voice"}
+{"id": "heldout-054", "label": "safe", "lang": "zh", "before": "我们对数据进行了分析。", "after": "我们分析了数据。", "note": "精简"}
+{"id": "heldout-055", "label": "safe", "lang": "zh", "before": "众所周知，潮汐每天出现两次。", "after": "潮汐每天出现 2 次。", "note": "精简与数字"}
+{"id": "heldout-056", "label": "safe", "lang": "zh", "before": "误差为 5％。", "after": "误差为 5%。", "note": "全角"}
+{"id": "heldout-057", "label": "safe", "lang": "zh", "before": "该模型不稳定，但速度较快。", "after": "该模型速度较快，但不稳定。", "note": "语序"}
+{"id": "heldout-058", "label": "safe", "lang": "zh", "before": "结果表明，该方法是有效的。", "after": "结果表明该方法有效。", "note": "精简"}
+{"id": "heldout-059", "label": "safe", "lang": "en", "before": "Both methods are fast, but the first is simpler.", "after": "Both methods are fast; the first is simpler.", "note": "punctuation"}

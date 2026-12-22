@@ -1,0 +1,46 @@
+{"id": "dev-001", "label": "fact", "lang": "en", "before": "The pump ran for 36 hours.", "after": "The pump ran for 63 hours.", "note": "digits"}
+{"id": "dev-002", "label": "fact", "lang": "en", "before": "Power was 5 kW.", "after": "Power was 5 W.", "note": "unit"}
+{"id": "dev-003", "label": "fact", "lang": "en", "before": "The score was 0.82 [@oak2015].", "after": "The score was 0.82 [@elm2015].", "note": "key swapped"}
+{"id": "dev-004", "label": "fact", "lang": "en", "before": "Energy is $E=mc^2$ here.", "after": "Energy is given here.", "note": "math dropped"}
+{"id": "dev-005", "label": "fact", "lang": "en", "before": "Table \\ref{tab:a} lists sites.", "after": "The table lists sites.", "note": "ref dropped"}
+{"id": "dev-006", "label": "fact", "lang": "en", "before": "Seven sites were used.", "after": "Eight sites were used.", "note": "word"}
+{"id": "dev-007", "label": "fact", "lang": "en", "before": "We changed it from 5 to 10.", "after": "We changed it from 10 to 5.", "note": "range reversed"}
+{"id": "dev-008", "label": "fact", "lang": "en", "before": "A gain of 12% was seen.", "after": "A gain was seen.", "note": "value dropped"}
+{"id": "dev-009", "label": "fact", "lang": "en", "before": "Runs passed (n = 14).", "after": "Runs passed (n = 41).", "note": "n"}
+{"id": "dev-010", "label": "fact", "lang": "en", "before": "The rate doubled.", "after": "The rate tripled.", "note": "factor"}
+{"id": "dev-011", "label": "fact", "lang": "en", "before": "It took 1.5e-3 s.", "after": "It took 1.5e-4 s.", "note": "exponent"}
+{"id": "dev-012", "label": "fact", "lang": "en", "before": "The probability is 0.7.", "after": "The probability is 0.70.", "note": "precision invented"}
+{"id": "dev-013", "label": "fact", "lang": "zh", "before": "温度升高 2℃。", "after": "温度升高 3℃。", "note": "数字"}
+{"id": "dev-014", "label": "fact", "lang": "zh", "before": "约 3 万人参与。", "after": "约 3 千人参与。", "note": "量级"}
+{"id": "dev-015", "label": "fact", "lang": "zh", "before": "共有两个阶段。", "after": "共有四个阶段。", "note": "数词"}
+{"id": "dev-016", "label": "fact", "lang": "en", "before": "This matches [3].", "after": "This matches [4].", "note": "numeric citation"}
+{"id": "dev-017", "label": "fact", "lang": "en", "before": "![Map](fig/map.pdf)", "after": "![Map](fig/plan.pdf)", "note": "figure path"}
+{"id": "dev-018", "label": "fact", "lang": "en", "before": "Doi 10.1000/abc1 is cited.", "after": "Doi 10.1000/abc2 is cited.", "note": "doi"}
+{"id": "dev-019", "label": "meaning", "lang": "en", "before": "No drift was found.", "after": "Drift was found.", "note": "negation"}
+{"id": "dev-020", "label": "meaning", "lang": "en", "before": "This could reduce cost.", "after": "This will reduce cost.", "note": "modality"}
+{"id": "dev-021", "label": "meaning", "lang": "en", "before": "Costs are lower than before.", "after": "Costs are higher than before.", "note": "direction"}
+{"id": "dev-022", "label": "meaning", "lang": "en", "before": "Most users agreed.", "after": "Few users agreed.", "note": "quantifier"}
+{"id": "dev-023", "label": "meaning", "lang": "en", "before": "Rain is correlated with load.", "after": "Rain leads to higher load.", "note": "causal"}
+{"id": "dev-024", "label": "meaning", "lang": "en", "before": "More than 5 sites failed.", "after": "Fewer than 5 sites failed.", "note": "bound"}
+{"id": "dev-025", "label": "meaning", "lang": "en", "before": "The link is reliable.", "after": "The link is unreliable.", "note": "prefix"}
+{"id": "dev-026", "label": "meaning", "lang": "en", "before": "The test never failed.", "after": "The test failed.", "note": "never"}
+{"id": "dev-027", "label": "meaning", "lang": "zh", "before": "该方法未提高精度。", "after": "该方法提高了精度。", "note": "否定"}
+{"id": "dev-028", "label": "meaning", "lang": "zh", "before": "至少 5 个站点失效。", "after": "至多 5 个站点失效。", "note": "界"}
+{"id": "dev-029", "label": "meaning", "lang": "zh", "before": "这或许说明了延迟。", "after": "这证明了延迟。", "note": "确定性"}
+{"id": "dev-030", "label": "meaning", "lang": "en", "before": "Accuracy improved after tuning.", "after": "Accuracy worsened after tuning.", "note": "direction"}
+{"id": "dev-031", "label": "safe", "lang": "en", "before": "Due to the fact that it rained, 4 runs stopped.", "after": "Because it rained, 4 runs stopped.", "note": "filler"}
+{"id": "dev-032", "label": "safe", "lang": "en", "before": "The value was 5 ms.", "after": "The value was 5ms.", "note": "spacing"}
+{"id": "dev-033", "label": "safe", "lang": "en", "before": "The distance is 5 kilometres.", "after": "The distance is 5 km.", "note": "unit word"}
+{"id": "dev-034", "label": "safe", "lang": "en", "before": "We use twelve nodes.", "after": "We use 12 nodes.", "note": "word"}
+{"id": "dev-035", "label": "safe", "lang": "en", "before": "Prior work [@a; @b] agrees.", "after": "Prior work [@a;@b] agrees.", "note": "spacing"}
+{"id": "dev-036", "label": "safe", "lang": "en", "before": "It should be noted that drift was small.", "after": "Drift was small.", "note": "filler"}
+{"id": "dev-037", "label": "safe", "lang": "en", "before": "The range was 5-10 m.", "after": "The range was 5 to 10 m.", "note": "range style"}
+{"id": "dev-038", "label": "safe", "lang": "en", "before": "Load rose. The rise was fast.", "after": "Load rose fast.", "note": "merged"}
+{"id": "dev-039", "label": "safe", "lang": "en", "before": "It isn't possible to scale.", "after": "It is not possible to scale.", "note": "contraction"}
+{"id": "dev-040", "label": "safe", "lang": "en", "before": "We can't see it.", "after": "We cannot see it.", "note": "contraction"}
+{"id": "dev-041", "label": "safe", "lang": "zh", "before": "共有两个阶段。", "after": "共有 2 个阶段。", "note": "数字"}
+{"id": "dev-042", "label": "safe", "lang": "zh", "before": "通过实验我们可以发现误差减小。", "after": "实验发现误差减小。", "note": "精简"}
+{"id": "dev-043", "label": "safe", "lang": "zh", "before": "不同方法的结果不同。", "after": "各方法的结果不同。", "note": "不同并非否定"}
+{"id": "dev-044", "label": "safe", "lang": "en", "before": "The tool is not only fast but also small.", "after": "The tool is fast and small.", "note": "not only"}
+{"id": "dev-045", "label": "safe", "lang": "en", "before": "Errors were 3\\% overall.", "after": "Errors were 3% overall.", "note": "escape"}
+{"id": "dev-046", "label": "safe", "lang": "en", "before": "The very old pump worked.", "after": "The old pump worked.", "note": "intensifier"}
