@@ -10,3 +10,4 @@ _DATA: dict[str, dict[str, dict[str, str]]] = json.loads(
 )
 RULES = _DATA["rules"]
 LOCK = _DATA["lock"]
+GROUPS = _DATA["groups"]

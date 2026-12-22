@@ -102,5 +102,45 @@
       "order": "顺序",
       "none": "无"
     }
+  },
+  "groups": {
+    "en": {
+      "tentative": "tentative",
+      "certain": "certain",
+      "association": "association",
+      "cause": "cause",
+      "all": "all",
+      "some": "some",
+      "most": "most",
+      "few": "few",
+      "only": "only",
+      "ge": "at least",
+      "le": "at most",
+      "gt": "more than",
+      "lt": "less than",
+      "up": "increase",
+      "down": "decrease",
+      "better": "better",
+      "worse": "worse"
+    },
+    "zh": {
+      "tentative": "推测",
+      "certain": "肯定",
+      "association": "相关",
+      "cause": "因果",
+      "all": "全部",
+      "some": "部分",
+      "most": "多数",
+      "few": "少数",
+      "only": "仅",
+      "ge": "至少",
+      "le": "至多",
+      "gt": "大于",
+      "lt": "小于",
+      "up": "上升",
+      "down": "下降",
+      "better": "更好",
+      "worse": "更差"
+    }
   }
 }

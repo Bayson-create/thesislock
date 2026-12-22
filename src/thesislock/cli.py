@@ -15,7 +15,7 @@ from . import __version__
 from .app.archive import MAX_FILE_BYTES, is_text
 from .core import rules
 from .core.lock import Report, compare
-from .messages import LOCK, RULES
+from .messages import GROUPS, LOCK, RULES
 
 SEVERITIES = ("info", "warning", "error")
 SARIF_LEVEL = {"error": "error", "warning": "warning", "info": "note"}
@@ -124,7 +124,9 @@ def _describe(report: Report, lang: str) -> str:
         for c in report.changes
     ]
     for risk in report.risks:
-        before, after = (", ".join(side) or words["none"] for side in (risk.before, risk.after))
+        before, after = (
+            ", ".join(GROUPS[lang].get(v, v) for v in side) or words["none"] for side in (risk.before, risk.after)
+        )
         lines.append(f"  {words[risk.kind]}: {before} -> {after}")
     return "\n".join(lines)
 

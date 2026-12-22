@@ -42,6 +42,8 @@ def values(text):
         ("−4 °C", ["-4 °C"]),
         ("\\SI{5}{ms} and \\num{7}", ["5 ms", "7"]),
         ("5~ms", ["5 ms"]),
+        ("12 L/m² and 3 µg/m^3", ["12 L/m²", "3 µg/m^3"]),
+        ("5 grams/day and 90 km/h", ["5 g/d", "90 km/h"]),
         ("1. first\n2) second", []),
         ("[@a; @b, p. 5]", ["@a", "@b", "5"]),
         ("\\citep[p.~5]{a, b}", ["@a", "@b", "5"]),

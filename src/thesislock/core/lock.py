@@ -105,7 +105,7 @@ _UNIT_SYMBOLS = (
     "µs", "ms", "min", "s", "h", "kHz", "MHz", "GHz", "Hz", "km/h", "m/s²", "m/s^2", "m/s", "km", "cm", "mm",
     "nm", "µm", "m²", "m³", "m", "kg", "mg", "µg", "g", "kN", "N", "kPa", "MPa", "GPa", "hPa", "Pa", "mV", "kV", "V",
     "mA", "A", "mW", "kWh", "MWh", "Wh", "kW", "MW", "GW", "W", "kJ", "MJ", "J", "K", "dB", "KB", "MB", "GB", "TB",
-    "px", "fps", "ppm", "psu", "mol", "mL", "L", "°C", "°F", "°", "x",
+    "px", "fps", "ppm", "ppb", "psu", "mol", "mmol", "µmol", "lx", "rpm", "bar", "ha", "mL", "L", "°C", "°F", "°", "x",
 )
 _SCALES = {
     "hundred": 100, "thousand": 1000, "million": 10**6, "billion": 10**9, "trillion": 10**12,
@@ -127,7 +127,10 @@ _FACTORS = {
 }
 # fmt: on
 
-_UNIT = "|".join(re.escape(u) for u in sorted({*_UNIT_ALIASES, *_UNIT_SYMBOLS}, key=len, reverse=True))
+_BASE_UNIT = "|".join(re.escape(u) for u in sorted({*_UNIT_ALIASES, *_UNIT_SYMBOLS}, key=len, reverse=True))
+_POWER = r"(?:[²³]|\^\{?-?\d\}?)?"
+# Compound units such as L/m² or µg/m^3.
+_UNIT = rf"(?:{_BASE_UNIT}){_POWER}(?:[/·](?:{_BASE_UNIT}){_POWER})*"
 _SPACE = r"(?:\s|~|\\,|\u00a0)?"
 _NUM = r"[-−+]?\d+(?:,\d{3})+(?:\.\d+)?|[-−+]?\d+(?:\.\d+)?(?:[eE][-+−]?\d+)?"
 _SCALE = r"(?i:hundred|thousand|million|billion|trillion)|[百千万亿](?![米克])"
@@ -163,7 +166,9 @@ def _decimal(raw: str, scale: str | None) -> str:
 
 
 def _unit(raw: str | None) -> str:
-    return _UNIT_ALIASES.get(raw, raw) if raw else ""
+    if not raw:
+        return ""
+    return _UNIT_ALIASES.get(raw) or "/".join(_UNIT_ALIASES.get(part, part) for part in raw.split("/"))
 
 
 def _join(number: str, unit: str) -> str:

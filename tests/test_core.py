@@ -7,7 +7,7 @@ from hypothesis import strategies as st
 
 from thesislock import messages
 from thesislock.app.demo import demo_files
-from thesislock.core import bib, rubric, rules
+from thesislock.core import bib, lock, rubric, rules
 from thesislock.core.anchor import Anchor, AnchorError, locate, splice
 from thesislock.core.lock import compare
 
@@ -235,6 +235,10 @@ def test_app_does_not_know_the_interfaces():
 def test_terminal_wording_is_complete_in_both_languages():
     assert set(messages.RULES["en"]) == set(messages.RULES["zh"]) == set(rules.RULES)
     assert set(messages.LOCK["en"]) == set(messages.LOCK["zh"])
+    groups = {
+        name for g in (lock._CERTAINTY, lock._RELATION, lock._SCOPE, lock._BOUND, lock._DIRECTION) for name, _ in g
+    }
+    assert set(messages.GROUPS["en"]) == set(messages.GROUPS["zh"]) == groups
     for lang in ("en", "zh"):
         for text in messages.RULES[lang].values():
             text.format(text="x", count=1, other="y")

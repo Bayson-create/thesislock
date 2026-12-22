@@ -1,0 +1,185 @@
+"""The core flow in a real browser: `pytest -m e2e` (needs a built web client and `playwright install chromium`)."""
+
+import re
+import subprocess
+import sys
+import time
+
+import httpx
+import pytest
+
+from conftest import FILES, make_zip
+
+pytestmark = pytest.mark.e2e
+URL = "http://127.0.0.1:8766"
+
+
+@pytest.fixture
+def server():
+    process = subprocess.Popen([sys.executable, "-m", "thesislock", "serve", "--demo", "--port", "8766"])
+    try:
+        for _ in range(100):
+            try:
+                httpx.get(f"{URL}/api/state")
+                break
+            except httpx.TransportError:
+                time.sleep(0.1)
+        yield
+    finally:
+        process.terminate()
+        process.wait(10)
+
+
+@pytest.fixture(scope="module")
+def browser():
+    from playwright.sync_api import sync_playwright
+
+    with sync_playwright() as p:
+        chromium = p.chromium.launch()
+        yield chromium
+        chromium.close()
+
+
+@pytest.fixture
+def page(browser, server):
+    context = browser.new_context(locale="en-GB", viewport={"width": 1440, "height": 900}, accept_downloads=True)
+    context.grant_permissions(["clipboard-read", "clipboard-write"])
+    context.set_default_timeout(8000)
+    page = context.new_page()
+    errors = []
+    page.on("pageerror", lambda e: errors.append(str(e)))
+    page.on("console", lambda m: errors.append(m.text) if "Content Security Policy" in m.text else None)
+    page.goto(URL)
+    page.locator(".cm-content").wait_for()
+    yield page
+    context.close()
+    assert errors == []
+
+
+def import_thesis(page, name):
+    page.locator("input[type=file]").set_input_files(
+        {"name": f"{name}.zip", "mimeType": "application/zip", "buffer": make_zip(FILES)}
+    )
+    page.get_by_text(f"{name} imported").wait_for()
+    page.get_by_role("button", name="main.md").click()
+    page.get_by_role("heading", name="main.md").wait_for()
+
+
+def compose(page, sentence, replacement):
+    page.locator(".cm-line", has_text=sentence).first.click()
+    page.get_by_role("button", name="Rewrite", exact=True).click()
+    page.get_by_role("textbox", name="Rewrite", exact=True).fill(replacement)
+
+
+def test_demo_shows_three_verdicts_and_never_accepts_changed_facts(page):
+    for verdict in ("Facts kept", "Check meaning", "Facts changed"):
+        assert page.get_by_role("button", name=re.compile(verdict)).count() >= 1
+    page.get_by_role("button", name=re.compile("Facts changed")).click()
+    card = page.locator(".card.open")
+    assert card.locator(".collation .changed .cell").all_inner_texts() == ["0.3 °C", "0.2 °C"]
+    assert card.get_by_role("button", name="Accept").count() == 0
+    assert card.get_by_role("button", name="Repair").is_visible()
+
+
+def test_rewrite_accept_undo_restore_export(page):
+    import_thesis(page, "Flow")
+    original = "The pump ran for 36 hours [@oak]. It may fail after 40 hours."
+    compose(page, original, original.replace("36", "63"))
+    page.locator(".composer .verdict.blocked").wait_for()
+    page.get_by_role("textbox", name="Rewrite", exact=True).fill(original.replace("ran", "worked"))
+    page.locator(".composer .verdict.kept").wait_for()
+    page.get_by_role("button", name="Add", exact=True).click()
+    page.get_by_role("button", name="Accept", exact=True).click()
+    page.locator(".cm-content", has_text="worked for 36 hours").wait_for()
+    page.get_by_role("button", name="Undo").click()
+    page.locator(".cm-content", has_text="ran for 36 hours").wait_for()
+    page.get_by_role("tab", name="Versions").click()
+    page.get_by_role("button", name=re.compile("Rewrite accepted")).click()
+    page.get_by_role("button", name="Restore", exact=True).click()
+    page.locator(".cm-content", has_text="worked for 36 hours").wait_for()
+    with page.expect_download() as download:
+        page.get_by_role("link", name="Export").click()
+    assert download.value.suggested_filename == "Flow.zip"
+
+
+def test_typing_saving_and_conflict(page):
+    import_thesis(page, "Conflict")
+    page.locator(".cm-line", has_text="# Introduction").click()
+    page.keyboard.press("End")
+    page.keyboard.type(" mine")
+    page.get_by_text("Not saved").wait_for()
+    page.keyboard.press("Control+s")
+    page.get_by_text("Version 2").wait_for()
+    project = next(p for p in httpx.get(f"{URL}/api/state").json()["projects"] if p["name"] == "Conflict")["id"]
+    body = {"path": "main.md", "content": "# Elsewhere\n", "base_version": 2}
+    httpx.put(f"{URL}/api/projects/{project}/file", json=body, headers={"X-ThesisLock": "1"}).raise_for_status()
+    page.keyboard.type(" again")
+    page.keyboard.press("Control+s")
+    page.get_by_role("button", name="Keep mine").click()
+    page.get_by_text("Version 4").wait_for()
+    assert "mine again" in page.locator(".cm-content").inner_text()
+
+
+def test_fix_language_and_theme(page):
+    page.get_by_role("button", name="01-introduction.md").click()
+    page.get_by_role("heading", name="01-introduction.md").wait_for()
+    page.get_by_role("tab", name="Issues").click()
+    page.get_by_role("button", name="Fix", exact=True).first.click()
+    page.locator(".cm-content", has_text="It is not known").wait_for()
+    page.get_by_role("button", name="中文").click()
+    page.get_by_role("tab", name="问题").wait_for()
+    page.get_by_role("button", name="深色").click()
+    page.reload()
+    page.get_by_role("tab", name="问题", selected=True).wait_for()
+    page.get_by_role("heading", name="01-introduction.md").wait_for()
+    assert page.evaluate("document.documentElement.dataset.theme") == "dark"
+
+
+def test_phone_layout_reaches_every_pane(browser, server):
+    context = browser.new_context(locale="en-GB", viewport={"width": 320, "height": 568})
+    context.set_default_timeout(8000)
+    page = context.new_page()
+    page.goto(URL)
+    page.get_by_role("button", name=re.compile("^Review")).click()
+    page.locator(".card.open").wait_for()
+    page.get_by_role("button", name="Files").click()
+    page.get_by_role("button", name="03-methods.md").click()
+    page.get_by_role("heading", name="03-methods.md").wait_for()
+    assert page.evaluate("document.documentElement.scrollWidth") <= 320
+    context.close()
+
+
+def test_delete_asks_first(page):
+    import_thesis(page, "Gone")
+    page.get_by_role("button", name="Delete thesis").click()
+    page.get_by_role("button", name="Cancel").click()
+    assert page.get_by_role("combobox", name="Thesis").locator("option", has_text="Gone").count() == 1
+    page.get_by_role("button", name="Delete thesis").click()
+    page.get_by_role("button", name="Delete", exact=True).click()
+    page.get_by_role("combobox", name="Thesis").locator("option", has_text="Gone").wait_for(state="detached")
+
+
+def test_typing_during_a_slow_save_is_kept(page):
+    def slow(route):
+        time.sleep(0.6)
+        route.continue_()
+
+    page.route("**/file", lambda route: slow(route) if route.request.method == "PUT" else route.continue_())
+    import_thesis(page, "Slow")
+    page.locator(".cm-line", has_text="# Introduction").click()
+    page.keyboard.press("End")
+    page.keyboard.type(" one")
+    page.keyboard.press("Control+s")
+    page.keyboard.type(" two")
+    page.get_by_text("Not saved").wait_for()
+    page.keyboard.press("Control+s")
+    page.get_by_text("Version 3").wait_for()
+    assert "# Introduction one two" in page.locator(".cm-content").inner_text()
+
+
+def test_marks_follow_unsaved_edits(page):
+    page.locator(".cm-line", has_text="# Results").first.click()
+    page.keyboard.press("Home")
+    page.keyboard.type("Early words. ")
+    page.get_by_role("button", name=re.compile("Check meaning")).click()
+    assert page.locator(".m-rewrite.active").all_inner_texts()[0].startswith("The data suggest")
