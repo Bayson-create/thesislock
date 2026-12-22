@@ -1,0 +1,16 @@
+name: Bug / 缺陷
+description: Something else does not work / 其他功能不正常
+labels: [bug]
+body:
+  - type: textarea
+    id: steps
+    attributes: { label: Steps / 步骤, placeholder: "1. …" }
+    validations: { required: true }
+  - type: textarea
+    id: result
+    attributes: { label: Expected and actual result / 预期与实际结果 }
+    validations: { required: true }
+  - type: input
+    id: system
+    attributes: { label: Version, system, browser / 版本、系统、浏览器 }
+    validations: { required: true }

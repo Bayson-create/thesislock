@@ -150,7 +150,7 @@ def data_file() -> Path:
 def serve(args: argparse.Namespace) -> int:
     import uvicorn
 
-    from .api import LOOPBACK, create_app
+    from .api import LOOPBACK, STATIC, create_app
     from .app.demo import load_demo
     from .app.model import Model, ModelConfig
     from .app.service import Service
@@ -160,6 +160,8 @@ def serve(args: argparse.Namespace) -> int:
     service = Service(Store(":memory:" if args.demo else data_file()), Model(config) if config else None)
     if args.demo:
         load_demo(service)
+    if not (STATIC / "index.html").exists():
+        print("warning: the web client is not built. Run: cd web && npm ci && npm run build", file=sys.stderr)
     if args.host not in LOOPBACK:
         print("warning: ThesisLock has no login. Anyone who can reach this address can read and edit.", file=sys.stderr)
     print(f"ThesisLock {__version__}  http://{'127.0.0.1' if args.host == '0.0.0.0' else args.host}:{args.port}")  # noqa: S104

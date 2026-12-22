@@ -431,7 +431,7 @@ export function App() {
                       await refresh(projectId, file.path);
                       if (result.added) setTab("rewrites");
                       if (result.failed && !result.added) throw new ApiError("offline", 0);
-                      setToast({ text: t("doiDone", result) });
+                      setToast({ text: t(result.failed ? "doiPartial" : "doiDone", result) });
                     })}>{t("findDois")}</button>
                   )}
                   <Issues items={findings} tr={tr} busy={busy}

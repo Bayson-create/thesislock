@@ -1,0 +1,21 @@
+name: Wrong verdict / 判定有误
+description: The lock missed a change or flagged a harmless one / 漏判或误报
+labels: [lock]
+body:
+  - type: textarea
+    id: before
+    attributes: { label: Original / 原文, description: Only text you may publish / 只贴可以公开的文字 }
+    validations: { required: true }
+  - type: textarea
+    id: after
+    attributes: { label: Rewrite / 改写 }
+    validations: { required: true }
+  - type: dropdown
+    id: expected
+    attributes:
+      label: Expected verdict / 应有的判定
+      options: [Facts kept / 事实未变, Check meaning / 核对意思, Facts changed / 事实被改]
+    validations: { required: true }
+  - type: input
+    id: version
+    attributes: { label: Version / 版本, placeholder: thesislock --version }
