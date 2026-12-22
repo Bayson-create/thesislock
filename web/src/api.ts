@@ -3,7 +3,7 @@ export type TokenKind = "number" | "citation" | "formula" | "reference" | "link"
 export interface Token { kind: TokenKind; value: string; start: number; end: number }
 export interface Change { kind: TokenKind; change: "removed" | "added"; value: string; count: number }
 export interface Risk {
-  kind: "negation" | "certainty" | "relation" | "scope" | "bound" | "direction" | "name" | "order";
+  kind: "negation" | "certainty" | "relation" | "scope" | "bound" | "direction" | "effect" | "measure" | "content" | "repeat" | "name" | "order";
   before: string[];
   after: string[];
 }

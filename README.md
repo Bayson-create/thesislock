@@ -2,11 +2,11 @@
 
 **Let AI edit your sentences, not your facts.**
 
-[简体中文](README.zh-CN.md)
+[简体中文](https://github.com/Bayson-create/thesislock/blob/main/README.zh-CN.md)
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/editor-dark.png">
-  <img alt="A rewrite changed 0.3 °C to 0.2 °C. ThesisLock shows both values in one column and offers no accept button." src="docs/assets/editor-light.png">
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Bayson-create/thesislock/main/docs/assets/editor-dark.png">
+  <img alt="A rewrite changed 0.3 °C to 0.2 °C. ThesisLock shows both values in one column and offers no accept button." src="https://raw.githubusercontent.com/Bayson-create/thesislock/main/docs/assets/editor-light.png">
 </picture>
 
 ```bash
@@ -53,16 +53,17 @@ thesislock check thesis/                # text, --format json or --format sarif
 
 ## How good is the lock?
 
-Measured on 105 labelled sentence pairs in [`evals/`](evals/README.md):
+Three quarters of the changes, not all of them. Measured on labelled sentence pairs in [`evals/`](https://github.com/Bayson-create/thesislock/blob/main/evals/README.md):
 
-| Split | Pairs | Changes caught | Harmless edits flagged | Changed facts blocked outright |
-|---|---|---|---|---|
-| Development | 46 | 30 of 30 | 0 of 16 | 18 of 18 |
-| Held out | 59 | 38 of 39 | 0 of 20 | 21 of 24 |
+| Set | Changes caught | Harmless edits flagged |
+|---|---|---|
+| **Blind** (independent writer, measured once, never tuned on) | **38 of 50 (76%)** | **13 of 50 (26%)**, 4 of them blocked |
+| Independent (two other writers, later used for tuning) | 100 of 100 | 12 of 100, none blocked |
+| Development and held out (by the author) | 68 of 69 | 0 of 36 |
 
-Read these numbers with care. The set is small, and one author (an AI coding assistant working on this project) wrote both the pairs and the lock. The pairs were committed before the lock existed, and the held-out split was not used for tuning. Independent data would very likely give lower numbers.
+Trust the first row. On its author's own sentences the first version caught 38 of 39; on a stranger's, 37 of 50. All pairs were written by AI models, so real edits may differ.
 
-Known miss: swapping the subject and the object (“A beats B” to “B beats A”) when no name or number gives it away.
+What it misses are changes that need understanding: who did what to whom, a plausible but wrong synonym, a condition that quietly disappears. **"Facts kept" means "nothing recognisable changed". Read the sentence before you accept it.**
 
 ## What it does not do
 
@@ -95,6 +96,6 @@ pip install -e ".[dev]"
 pytest
 ```
 
-[Architecture](docs/ARCHITECTURE.md) · [Decisions](docs/DECISIONS.md) · [Threat model](docs/THREAT_MODEL.md) · [Contributing](CONTRIBUTING.md) · [Changelog](CHANGELOG.md)
+[Architecture](https://github.com/Bayson-create/thesislock/blob/main/docs/ARCHITECTURE.md) · [Decisions](https://github.com/Bayson-create/thesislock/blob/main/docs/DECISIONS.md) · [Threat model](https://github.com/Bayson-create/thesislock/blob/main/docs/THREAT_MODEL.md) · [Contributing](https://github.com/Bayson-create/thesislock/blob/main/CONTRIBUTING.md) · [Changelog](https://github.com/Bayson-create/thesislock/blob/main/CHANGELOG.md)
 
 MIT licensed. Bundled fonts and libraries keep their own licences.

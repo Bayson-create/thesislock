@@ -76,9 +76,13 @@
       "scope": "scope",
       "bound": "bound",
       "direction": "direction",
+      "effect": "effect",
+      "measure": "how it was measured",
       "name": "name",
       "order": "order",
-      "none": "none"
+      "none": "none",
+      "content": "content added or left out",
+      "repeat": "repeated value"
     },
     "zh": {
       "kept": "保持：识别到的事实都还在",
@@ -98,9 +102,13 @@
       "scope": "范围",
       "bound": "上下界",
       "direction": "变化方向",
+      "effect": "作用方向",
+      "measure": "统计口径",
       "name": "名称",
       "order": "顺序",
-      "none": "无"
+      "none": "无",
+      "content": "增减的内容",
+      "repeat": "重复的数值"
     }
   },
   "groups": {
@@ -121,7 +129,18 @@
       "up": "increase",
       "down": "decrease",
       "better": "better",
-      "worse": "worse"
+      "worse": "worse",
+      "notall": "not all",
+      "mainly": "mainly",
+      "promotes": "promotes",
+      "hinders": "hinders",
+      "approximate": "approximate",
+      "significant": "significant",
+      "yearly": "per year",
+      "cumulative": "cumulative",
+      "mean": "mean",
+      "median": "median",
+      "obliged": "obligation"
     },
     "zh": {
       "tentative": "推测",
@@ -140,7 +159,18 @@
       "up": "上升",
       "down": "下降",
       "better": "更好",
-      "worse": "更差"
+      "worse": "更差",
+      "notall": "并非全部",
+      "mainly": "主要",
+      "promotes": "促进",
+      "hinders": "抑制",
+      "approximate": "大约",
+      "significant": "显著",
+      "yearly": "每年",
+      "cumulative": "累计",
+      "mean": "平均数",
+      "median": "中位数",
+      "obliged": "义务"
     }
   }
 }

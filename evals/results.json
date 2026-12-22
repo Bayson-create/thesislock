@@ -23,8 +23,74 @@
     "safe_edits_blocked": "0/20",
     "safe_edits_needing_confirmation": "0/20",
     "missed": [
-      "heldout-023 subjects swapped"
+      "heldout-023"
     ],
     "false_alarms": []
+  },
+  {
+    "split": "independent",
+    "pairs": 200,
+    "changed": 100,
+    "safe": 100,
+    "recall": 1.0,
+    "precision": 0.893,
+    "fact_changes_blocked": "0/0",
+    "safe_edits_blocked": "0/100",
+    "safe_edits_needing_confirmation": "12/100",
+    "missed": [],
+    "false_alarms": [
+      "independent-009 (confirm)",
+      "independent-028 (confirm)",
+      "independent-044 (confirm)",
+      "independent-080 (confirm)",
+      "independent-087 (confirm)",
+      "independent-110 (confirm)",
+      "independent-126 (confirm)",
+      "independent-128 (confirm)",
+      "independent-140 (confirm)",
+      "independent-154 (confirm)",
+      "independent-187 (confirm)",
+      "independent-190 (confirm)"
+    ]
+  },
+  {
+    "split": "blind",
+    "pairs": 100,
+    "changed": 50,
+    "safe": 50,
+    "recall": 0.76,
+    "precision": 0.745,
+    "fact_changes_blocked": "0/0",
+    "safe_edits_blocked": "4/50",
+    "safe_edits_needing_confirmation": "9/50",
+    "missed": [
+      "blind-021",
+      "blind-024",
+      "blind-027",
+      "blind-043",
+      "blind-050",
+      "blind-057",
+      "blind-058",
+      "blind-082",
+      "blind-083",
+      "blind-086",
+      "blind-093",
+      "blind-094"
+    ],
+    "false_alarms": [
+      "blind-001 (confirm)",
+      "blind-003 (blocked)",
+      "blind-006 (blocked)",
+      "blind-013 (confirm)",
+      "blind-016 (confirm)",
+      "blind-019 (confirm)",
+      "blind-039 (blocked)",
+      "blind-051 (confirm)",
+      "blind-052 (confirm)",
+      "blind-054 (confirm)",
+      "blind-071 (confirm)",
+      "blind-074 (confirm)",
+      "blind-085 (blocked)"
+    ]
   }
 ]

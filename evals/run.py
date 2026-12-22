@@ -1,6 +1,6 @@
 """Measure the fact lock on the labelled sentence pairs in this folder.
 
-    python evals/run.py [--split dev|heldout] [--write]
+    python evals/run.py [--split NAME] [--write]
 
 "Detected" means the lock did not wave the edit through: blocked or sent to the author for confirmation.
 """
@@ -13,6 +13,8 @@ import sys
 from pathlib import Path
 
 HERE = Path(__file__).parent
+# "blind" is the honest number: nobody may tune the lock on it.
+SPLITS = ["dev", "heldout", "independent", "blind"]
 sys.path.insert(0, str(HERE.parent / "src"))
 
 from thesislock.core.lock import compare  # noqa: E402
@@ -36,17 +38,17 @@ def evaluate(split: str) -> dict[str, object]:
         "fact_changes_blocked": f"{sum(v == 'blocked' for _, v in facts)}/{len(facts)}",
         "safe_edits_blocked": f"{sum(v == 'blocked' for _, v in safe)}/{len(safe)}",
         "safe_edits_needing_confirmation": f"{sum(v == 'confirm' for _, v in safe)}/{len(safe)}",
-        "missed": [f"{r['id']} {r['note']}" for r, v in changed if v == "kept"],
-        "false_alarms": [f"{r['id']} {r['note']} ({v})" for r, v in safe if v != "kept"],
+        "missed": [r["id"] for r, v in changed if v == "kept"],
+        "false_alarms": [f"{r['id']} ({v})" for r, v in safe if v != "kept"],
     }
 
 
 def main() -> None:
     parser = argparse.ArgumentParser()
-    parser.add_argument("--split", choices=["dev", "heldout"])
+    parser.add_argument("--split", choices=SPLITS)
     parser.add_argument("--write", action="store_true", help="update evals/results.json")
     args = parser.parse_args()
-    results = [evaluate(s) for s in ([args.split] if args.split else ["dev", "heldout"])]
+    results = [evaluate(s) for s in ([args.split] if args.split else SPLITS)]
     text = json.dumps(results, ensure_ascii=False, indent=2)
     print(text)
     if args.write:

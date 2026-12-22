@@ -236,7 +236,17 @@ def test_terminal_wording_is_complete_in_both_languages():
     assert set(messages.RULES["en"]) == set(messages.RULES["zh"]) == set(rules.RULES)
     assert set(messages.LOCK["en"]) == set(messages.LOCK["zh"])
     groups = {
-        name for g in (lock._CERTAINTY, lock._RELATION, lock._SCOPE, lock._BOUND, lock._DIRECTION) for name, _ in g
+        name
+        for g in (
+            lock._CERTAINTY,
+            lock._RELATION,
+            lock._SCOPE,
+            lock._BOUND,
+            lock._DIRECTION,
+            lock._EFFECT,
+            lock._MEASURE,
+        )
+        for name, _ in g
     }
     assert set(messages.GROUPS["en"]) == set(messages.GROUPS["zh"]) == groups
     for lang in ("en", "zh"):

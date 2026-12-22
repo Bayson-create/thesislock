@@ -42,7 +42,7 @@ A rewrite from a model takes the same path as one pasted by hand. The model can 
 
 Both sides are compared as multisets, so reordering a sentence is allowed. If the order of numbers or citations changes, the verdict is “confirm”, because “A took 5 s, B took 9 s” may have become its opposite.
 
-`meaning_risks` counts negations and compares the categories of hedges, causes, scopes, bounds, directions and names.
+`meaning_risks` counts negations and compares the categories of hedges, causes, scopes, bounds, directions, effects, statistics and names. It also looks for two things that traded places, for one changed Chinese character in a name, and for content that appeared or vanished. These checks are heuristics. [`evals/`](../evals/README.md) records how often they fail.
 
 ## Data
 

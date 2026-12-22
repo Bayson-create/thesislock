@@ -30,8 +30,8 @@ def values(text):
         ("twenty-one sensors", ["21"]),
         ("two hundred metres", ["200 m"]),
         ("twelve hours", ["12 h"]),
-        ("half of them", ["1/2"]),
-        ("half million", ["1/2 million"]),
+        ("half of them", ["50 %"]),
+        ("half million", ["500000"]),
         ("数量翻倍", ["2 x"]),
         ("共二十三个", ["23"]),
         ("二〇二〇年", ["2020 yr"]),
@@ -83,6 +83,19 @@ def test_token_positions_point_at_the_source():
         ("Group A won.", "Group B won.", "name"),
         ("A took 5 s, B took 9 s.", "A took 9 s, B took 5 s.", "order"),
         ("As shown [@a] and [@b].", "As shown [@b] and [@a].", "order"),
+        (
+            "Small firms fell, while large firms were stable.",
+            "Large firms fell, whereas small firms were stable.",
+            "order",
+        ),
+        ("性别的影响不显著，而年龄的影响显著。", "年龄的影响不显著，而性别的影响显著。", "order"),
+        ("Children older than 6 took part.", "Children aged 6 and older took part.", "bound"),
+        ("合金在600 ℃以下稳定。", "合金在600 ℃以上稳定。", "bound"),
+        ("补贴抑制了创新。", "补贴促进了创新。", "effect"),
+        ("出口年均增长6.8%。", "出口累计增长6.8%。", "measure"),
+        ("知县顾廷璋下令修桥。", "知县顾廷章下令修桥。", "name"),
+        ("Teachers in northern Tessaly answered.", "Teachers in Tessaly answered.", "scope"),
+        ("两个村庄都没有建立合作社。", "两个村庄并非都建立了合作社。", "scope"),
     ],
 )
 def test_risks_need_confirmation(before, after, kind):
@@ -152,3 +165,20 @@ def test_evaluation_does_not_regress():
 
     recorded = json.loads((Path(__file__).parents[1] / "evals" / "results.json").read_text("utf-8"))
     assert [evaluate(r["split"]) for r in recorded] == recorded
+
+
+@pytest.mark.parametrize(
+    ("before", "after"),
+    [
+        ("从2008年到2016年，人口从310万增加到425万。", "人口由2008年的310万增加到2016年的425万。"),
+        ("It was significant ($p < .01$).", "It was significant ($p < 0.01$)."),
+        ("收入高出约三成。", "收入高出约30%。"),
+        ("试件养护28天。", "试件养护28 d。"),
+        ("They were heated up to 450 °C for 2 hours.", "They were heated to 450 °C for 2 h."),
+        ("该药物没有对心率造成影响。", "该药物对心率无影响。"),
+    ],
+)
+def test_same_fact_in_another_form(before, after):
+    report = compare(before, after)
+    assert report.verdict in ("kept", "confirm")
+    assert not report.changes, report
