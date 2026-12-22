@@ -66,6 +66,7 @@ class ProposeBody(BaseModel):
     end: int
     replacement: Passage
     base_version: int
+    parent: str = Field("", max_length=64)
 
 
 class EditBody(BaseModel):
@@ -180,7 +181,7 @@ def create_app(service: Service, *, allowed_hosts: Iterable[str] = LOOPBACK, dem
 
     @app.get("/api/projects/{project}/versions")
     def versions(project: str, path: PathQuery) -> list[dict[str, Any]]:
-        return store.versions(project, path)
+        return service.versions(project, path)
 
     @app.get("/api/projects/{project}/version")
     def version(project: str, path: PathQuery, version: int) -> dict[str, Any]:
@@ -208,7 +209,9 @@ def create_app(service: Service, *, allowed_hosts: Iterable[str] = LOOPBACK, dem
 
     @app.post("/api/projects/{project}/suggestions", status_code=201)
     def propose(project: str, body: ProposeBody) -> dict[str, Any]:
-        return service.propose(project, body.path, body.start, body.end, body.replacement, body.base_version)
+        return service.propose(
+            project, body.path, body.start, body.end, body.replacement, body.base_version, body.parent
+        )
 
     @app.post("/api/projects/{project}/suggestions/{suggestion}/accept")
     def accept(project: str, suggestion: str, body: AcceptBody) -> dict[str, Any]:
@@ -223,6 +226,14 @@ def create_app(service: Service, *, allowed_hosts: Iterable[str] = LOOPBACK, dem
     def reopen(project: str, suggestion: str) -> Response:
         service.reopen(project, suggestion)
         return Response(status_code=204)
+
+    @app.get("/api/projects/{project}/closed")
+    def closed(project: str, path: PathQuery) -> list[dict[str, Any]]:
+        return service.closed(project, path)
+
+    @app.post("/api/projects/{project}/suggestions/{suggestion}/withdraw")
+    def withdraw(project: str, suggestion: str) -> dict[str, Any]:
+        return service.withdraw(project, suggestion)
 
     @app.post("/api/projects/{project}/edit", status_code=201)
     async def edit(project: str, body: EditBody) -> dict[str, Any]:

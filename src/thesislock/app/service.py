@@ -17,6 +17,7 @@ from .model import Model
 from .store import Row, Store
 
 MAX_PASSAGE = 12_000
+MAX_CLOSED = 30
 REVIEW_CHUNK = 12_000
 REVIEW_LIMIT = 12
 
@@ -32,7 +33,12 @@ class Service:
     # projects and files
 
     def import_archive(self, name: str, data: bytes) -> Row:
-        return self.store.create_project(name.strip()[:120] or "Thesis", archive.read_zip(data))
+        wanted = name.strip()[:120] or "Thesis"
+        taken = {str(p["name"]) for p in self.store.projects()}
+        name, n = wanted, 2
+        while name in taken:  # two theses with one name invite deleting the wrong one
+            name, n = f"{wanted} ({n})", n + 1
+        return self.store.create_project(name, archive.read_zip(data))
 
     def export_archive(self, project_id: str) -> bytes:
         return archive.write_zip(self.store.contents(project_id))
@@ -140,13 +146,14 @@ class Service:
         )  # fmt: skip
 
     def propose(
-        self, project_id: str, path: str, start: int, end: int, replacement: str, base_version: int
+        self, project_id: str, path: str, start: int, end: int, replacement: str, base_version: int, parent: str = ""
     ) -> dict[str, Any]:
-        """A rewrite that the author wrote or pasted from any tool."""
+        """A rewrite that the author wrote or pasted from any tool. A corrected model answer stays a model answer."""
         if len(replacement) > MAX_PASSAGE:
             raise AppError("passage_too_long", 413)
         row, passage = self._passage(project_id, path, start, end, base_version)
-        return self._view(self._propose(row, passage, replacement, start, "author"))
+        made = self.store.suggestion(project_id, parent)["source"] if parent else "author"
+        return self._view(self._propose(row, passage, replacement, start, "model" if made == "model" else "author"))
 
     def accept(self, project_id: str, suggestion_id: str, *, confirm: bool = False) -> Row:
         with self.store.transaction():
@@ -168,6 +175,48 @@ class Service:
             self.store.resolve_suggestion(suggestion_id, "accepted", confirmed=report.verdict == "confirm")
             self._shift(project_id, row["path"], current["version"], saved["version"], anchor, row["replacement"])
             return saved
+
+    def closed(self, project_id: str, path: str) -> list[dict[str, Any]]:
+        """Accepted and dismissed rewrites that can still be taken back, the latest first."""
+        text = self.store.file(project_id, path)["content"]
+        rows = [r for status in ("accepted", "dismissed") for r in self.store.suggestions(project_id, path, status)]
+        views = []
+        for row in sorted(rows, key=lambda r: str(r["resolved_at"]), reverse=True)[:MAX_CLOSED]:
+            try:
+                locate(text, row["replacement" if row["status"] == "accepted" else "original"])
+            except AnchorError:
+                continue
+            views.append(self._view(row))
+        return views
+
+    def withdraw(self, project_id: str, suggestion_id: str) -> Row:
+        """Take back one accepted or dismissed rewrite and leave every later edit alone."""
+        with self.store.transaction():
+            row = self.store.suggestion(project_id, suggestion_id)
+            current = self.store.file(project_id, row["path"])
+            if row["status"] == "accepted":
+                try:
+                    anchor = locate(current["content"], row["replacement"])
+                except AnchorError as error:
+                    raise Conflict("anchor_" + error.reason) from error
+                text = splice(current["content"], anchor, row["original"])
+                saved = self.store.save(project_id, row["path"], text, current["version"], "withdraw")
+                self._shift(project_id, row["path"], current["version"], saved["version"], anchor, row["original"])
+                current = saved
+            self.reopen(project_id, suggestion_id)
+            return current
+
+    def versions(self, project_id: str, path: str) -> list[dict[str, Any]]:
+        """Every version with the first words that it changed."""
+        rows = self.store.versions(project_id, path)
+        older = [row["content"] for row in rows[1:]] + [None]
+        return [
+            {
+                **{key: value for key, value in row.items() if key != "content"},
+                "excerpt": "" if before is None else _excerpt(before, row["content"]),
+            }
+            for row, before in zip(rows, older, strict=True)
+        ]
 
     def _shift(self, project_id: str, path: str, old: int, new: int, anchor: Anchor, replacement: str) -> None:
         """Keep the offsets of the other open suggestions valid after an accepted edit."""
@@ -264,6 +313,17 @@ def _lock(row: Row) -> Report:
         if re.fullmatch(r"\n  doi = \{10\.\d{4,9}/[^\s{}]+\},", inserted):
             return compare(original, original)
     return compare(original, replacement)
+
+
+def _excerpt(before: str, after: str, size: int = 60) -> str:
+    start = next(
+        (i for i, (a, b) in enumerate(zip(before, after, strict=False)) if a != b), min(len(before), len(after))
+    )
+    text = after if start < len(after) else before
+    # Begin with a whole word, at most a few characters earlier.
+    head = max(text.rfind(" ", 0, start), text.rfind("\n", 0, start)) + 1
+    head = head if start - head < 20 else start
+    return " ".join(text[head : head + size].split())
 
 
 def _chunks(text: str, size: int) -> list[str]:

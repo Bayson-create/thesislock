@@ -1,5 +1,6 @@
 """The core flow in a real browser: `pytest -m e2e` (needs a built web client and `playwright install chromium`)."""
 
+import os
 import re
 import subprocess
 import sys
@@ -11,12 +12,13 @@ import pytest
 from conftest import FILES, make_zip
 
 pytestmark = pytest.mark.e2e
-URL = "http://127.0.0.1:8766"
+PORT = os.environ.get("THESISLOCK_E2E_PORT", "8766")
+URL = f"http://127.0.0.1:{PORT}"
 
 
 @pytest.fixture
 def server():
-    process = subprocess.Popen([sys.executable, "-m", "thesislock", "serve", "--demo", "--port", "8766"])
+    process = subprocess.Popen([sys.executable, "-m", "thesislock", "serve", "--demo", "--port", PORT])
     try:
         for _ in range(100):
             try:
@@ -78,7 +80,7 @@ def test_demo_shows_three_verdicts_and_never_accepts_changed_facts(page):
     card = page.locator(".card.open")
     assert card.locator(".collation .changed .cell").all_inner_texts() == ["0.3\u00a0°C", "0.2\u00a0°C"]
     assert card.get_by_role("button", name="Accept").count() == 0
-    assert card.get_by_role("button", name="Repair").is_visible()
+    assert card.get_by_role("button", name="Edit by hand").is_visible()
 
 
 def test_rewrite_accept_undo_restore_export(page):
@@ -211,8 +213,13 @@ def test_a_marked_sentence_opens_its_rewrite_on_a_phone(browser, server):
     context.set_default_timeout(8000)
     page = context.new_page()
     page.goto(URL)
-    # The first match is the sign in front of the passage.
-    page.locator(".m-rewrite.blocked").first.click()
+    # Tapping the words keeps them at hand; the bar below says what they are and leads on.
+    page.locator(".m-rewrite.blocked:not(.m-sign)").first.click()
+    page.locator(".pointed .verdict.blocked").wait_for()
+    page.locator(".pointed").get_by_role("button", name="Review").last.click()
+    page.locator(".card.open .verdict.blocked").wait_for()
+    page.get_by_role("button", name="Show in text").click()
+    page.locator(".m-sign.blocked").first.click()
     page.locator(".card.open .verdict.blocked").wait_for()
     context.close()
 
@@ -220,5 +227,43 @@ def test_a_marked_sentence_opens_its_rewrite_on_a_phone(browser, server):
 def test_an_open_checklist_item_leads_to_its_issue(page):
     page.get_by_role("tab", name="Checklist").click()
     page.get_by_role("button", name=re.compile("Cited sources are listed")).click()
-    page.locator(".rows .error", has_text="CIT").first.wait_for()
+    page.locator(".rows .error [aria-current]", has_text="CIT").first.wait_for()
     assert page.get_by_role("tab", name=re.compile("Issues")).get_attribute("aria-selected") == "true"
+
+
+def test_a_decision_can_be_taken_back_long_after(page):
+    import_thesis(page, "Later")
+    original = "The pump ran for 36 hours [@oak]. It may fail after 40 hours."
+    compose(
+        page,
+        original,
+        f"Here is the rewrite:\n\n{original.replace('ran', 'worked')}\n\nLet me know if it is too short.",
+    )
+    page.locator(".left-out", has_text="Let me know").wait_for()
+    page.get_by_role("button", name="Add to review", exact=True).click()
+    page.get_by_role("button", name="Accept", exact=True).click()
+    page.locator(".cm-content", has_text="worked for 36 hours").wait_for()
+    page.locator(".cm-line", has_text="# Introduction").click()
+    page.keyboard.press("End")
+    page.keyboard.type(" later")
+    page.get_by_role("button", name="Close").click()
+    page.get_by_text("Handled").click()
+    page.get_by_role("button", name="Take back").click()
+    page.locator(".cm-content", has_text="ran for 36 hours").wait_for()
+    assert "# Introduction later" in page.locator(".cm-content").inner_text()
+    page.get_by_role("button", name="Dismiss").click()
+    page.get_by_text("Handled").click()
+    page.get_by_role("button", name="Take back").click()
+    page.get_by_role("button", name="Accept", exact=True).wait_for()
+
+
+def test_a_draft_survives_a_reload_and_a_second_click(page):
+    page.locator(".cm-line", has_text="# ").first.click()
+    page.get_by_role("button", name="Rewrite", exact=True).click()
+    field = page.get_by_role("textbox", name="Rewrite", exact=True)
+    field.fill("half a thought")
+    page.get_by_role("button", name="Rewrite", exact=True).click()
+    assert field.input_value() == "half a thought"
+    page.reload()
+    field.wait_for()
+    assert field.input_value() == "half a thought"

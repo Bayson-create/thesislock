@@ -89,11 +89,19 @@ describe("answerOnly", () => {
     ["好的，改写如下：\n\n“泵运行了 36 小时。”", "泵运行了 36 小时。"],
     ["Here is the revised passage:\n```\nIt ran for 36 h.\n```", "It ran for 36 h."],
     ["It ran for 36 h.", "It ran for 36 h."],
+    ['Here’s the rewrite: "It ran for 36 h."', "It ran for 36 h."],
+    ['Sure! Here is a version:\n\n"It ran for 36 h."\n\nLet me know if you want it shorter.', "It ran for 36 h."],
+    ["改写：\n泵运行了 36 小时。\n\n如果需要更正式的版本，请告诉我。", "泵运行了 36 小时。"],
+    ["Let me know.", "Let me know."],
+    ["The revised model has two parts: a pump and a valve.", "The revised model has two parts: a pump and a valve."],
     ['"One" and "two"', '"One" and "two"'],
   ])("takes the passage out of %j", (answer, passage) => {
-    expect(answerOnly(answer, "The pump ran for 36 h.")).toBe(passage);
+    expect(answerOnly(answer, "The pump ran for 36 h.").text).toBe(passage);
+  });
+  it("says what it left out", () => {
+    expect(answerOnly("Sure, here it is:\nIt ran.\n\nHope this helps!", "It worked.").left).toEqual(["Sure, here it is:", "Hope this helps!"]);
   });
   it("keeps quotation marks that the original has", () => {
-    expect(answerOnly('"It ran."', '"It worked."')).toBe('"It ran."');
+    expect(answerOnly('"It ran."', '"It worked."').text).toBe('"It ran."');
   });
 });

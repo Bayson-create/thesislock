@@ -184,17 +184,26 @@ export function putBack(before: string, after: string, left: Token[], right: Tok
     .reduce((text, { from, to }) => text.slice(0, to!.start) + before.slice(from!.start, from!.end) + text.slice(to!.end), after);
 }
 
-const PREAMBLE = /^(?:好的|当然|没问题|以下是|下面是|改写|修改|润色|sure|certainly|of course|here(?:'s| is| are)|okay|the revised)[^\n]{0,80}[:：]\s*\n+/i;
+const PREAMBLE = /^(?:好的|当然|没问题|以下是|下面是|改写|修改|润色|sure|certainly|of course|here(?:'s|’s| is| are)|okay|the revised)[^\n]{0,80}[:：]\s*(?:\n+|(?=["“「]))/i;
+const FAREWELL = /\n\s*(?:let me know|hope (?:this|that)|i hope|would you like|feel free|if you(?:'d|’d| would| want| need)|i(?:'ve|’ve| have) (?:kept|preserved|tightened|shortened)|如果你?|如需|需要我|希望|要不要|我保留|以上)[^\n]*$/i;
 const QUOTES: Record<string, string> = { '"': '"', "“": "”", "「": "」", "‘": "’" };
 
 /** The passage itself, without the greeting, code fence or quotation marks a chat model puts around it. */
-export function answerOnly(answer: string, original: string): string {
+export function answerOnly(answer: string, original: string): { text: string; left: string[] } {
   let text = answer.trim();
-  if (!PREAMBLE.test(original)) text = text.replace(PREAMBLE, "").trim();
+  const left: string[] = [];
+  const cut = (pattern: RegExp) => {
+    const found = pattern.test(original) ? null : pattern.exec(text);
+    if (!found || found[0].length === text.length) return;
+    left.push(found[0].trim());
+    text = text.replace(pattern, "").trim();
+  };
+  cut(PREAMBLE);
+  cut(FAREWELL);
   if (!original.startsWith("```")) text = text.replace(/^```[^\n]*\n([\s\S]*?)\n```$/, "$1").trim();
   const [first = "", last = ""] = [text[0], text.at(-1)];
   if (text.length > 2 && QUOTES[first] === last && original[0] !== first && !text.slice(1, -1).includes(first)) text = text.slice(1, -1).trim();
-  return text;
+  return { text, left };
 }
 
 const HEADING = /^(#|\\(?:part|chapter|(?:sub)*section|documentclass|title|label|begin|end)\b)/;

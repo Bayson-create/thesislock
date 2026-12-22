@@ -25,12 +25,13 @@ export interface Suggestion {
   original: string;
   replacement: string;
   note: string;
+  status: "open" | "accepted" | "dismissed" | "stale";
   source: "author" | "example" | "model" | "crossref";
   start: number;
   end: number;
   lock: Lock;
 }
-export interface Version { version: number; reason: string; created_at: string; size: number }
+export interface Version { version: number; reason: string; created_at: string; size: number; excerpt: string }
 export interface Item { id: string; status: "pass" | "attention" | "not_judged"; data: Record<string, string | number> }
 export interface State { version: string; demo: boolean; model: string | null; projects: Project[] }
 
@@ -79,10 +80,12 @@ export const api = {
       fix: (path: string, rule: string, start: number, base_version: number) =>
         call<FileRow>("POST", `${base}/fix`, { path, rule, start, base_version }),
       suggestions: (path: string) => call<Suggestion[]>("GET", `${base}/suggestions?path=${q(path)}`),
-      propose: (path: string, start: number, end: number, replacement: string, base_version: number) =>
-        call<Suggestion>("POST", `${base}/suggestions`, { path, start, end, replacement, base_version }),
+      propose: (path: string, start: number, end: number, replacement: string, base_version: number, parent = "") =>
+        call<Suggestion>("POST", `${base}/suggestions`, { path, start, end, replacement, base_version, parent }),
       accept: (id: string, confirm: boolean) => call<FileRow>("POST", `${base}/suggestions/${q(id)}/accept`, { confirm }),
       dismiss: (id: string) => call<void>("POST", `${base}/suggestions/${q(id)}/dismiss`),
+      closed: (path: string) => call<Suggestion[]>("GET", `${base}/closed?path=${q(path)}`),
+      withdraw: (id: string) => call<FileRow>("POST", `${base}/suggestions/${q(id)}/withdraw`),
       reopen: (id: string) => call<void>("POST", `${base}/suggestions/${q(id)}/reopen`),
       edit: (path: string, start: number, end: number, instruction: string, base_version: number) =>
         call<Suggestion>("POST", `${base}/edit`, { path, start, end, instruction, base_version }),

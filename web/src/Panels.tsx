@@ -5,7 +5,7 @@ import { Icon, type IconName } from "./Icon";
 import { Passage } from "./LockView";
 import { diff, marked, offsets } from "./text";
 
-const SEVERITY: Record<Finding["severity"], IconName> = { error: "stop", warning: "warn", info: "dash" };
+const SEVERITY: Record<Finding["severity"], IconName> = { error: "stop", warning: "warn", info: "hint" };
 
 /** What a fix changes, without the neighbouring letter that the filler rule takes along. */
 function preview(f: Finding, content: string, at: ReturnType<typeof offsets>): [string, string] {
@@ -30,7 +30,7 @@ export function Issues({ items, files, content, active, tr, busy, onShow, onFix,
         {items.map((f) => {
           const [old, fixed] = f.fix === null ? [] : preview(f, content, at);
           return (
-          <li key={`${f.rule}-${f.start}-${f.end}`} className={f.severity}>
+          <li key={`${f.rule}-${f.start}-${f.end}`} id={`issue-${f.rule}-${f.start}`} className={f.severity}>
             <button className="row" aria-current={f === active || undefined} onClick={() => onShow(f)}>
               <span className="sign" role="img" aria-label={t(f.severity)} title={t(f.severity)}>
                 <Icon name={SEVERITY[f.severity]} size={16} />
@@ -39,7 +39,7 @@ export function Issues({ items, files, content, active, tr, busy, onShow, onFix,
                 {tr.rule(f)}
                 {f.fix !== null && (
                   <span className="preview">
-                    <del>{old}</del>{" → "}<ins>{fixed || t("removes")}</ins>
+                    {fixed ? <><del>{old}</del>{" → "}<ins>{fixed}</ins></> : <>{t("removes")} <del>{old}</del></>}
                   </span>
                 )}
               </span>
@@ -100,8 +100,9 @@ const STATUS: Record<Item["status"], IconName> = { pass: "check", attention: "wa
 export function Checklist({ load, stamp, tr, busy, onFollow }: {
   load(): Promise<Item[]>; stamp: string; tr: Translator; busy: boolean; onFollow(item: Item): void;
 }) {
-  const { rows: items, failed, retry } = useRows(load, stamp);
-  if (failed !== null || !items) return <Waiting failed={failed} retry={retry} tr={tr} />;
+  const { rows, failed, retry } = useRows(load, stamp);
+  if (failed !== null || !rows) return <Waiting failed={failed} retry={retry} tr={tr} />;
+  const items = (["attention", "pass", "not_judged"] as const).flatMap((status) => rows.filter((item) => item.status === status));
   return (
     <ul className="rows checklist">
       {items.map((item) => {
@@ -118,6 +119,7 @@ export function Checklist({ load, stamp, tr, busy, onFollow }: {
               {item.id === "chapters" && `${item.data.count} · `}
               {tr.t(item.status)}
             </span>
+            {item.data.path && <Icon name="next" size={16} />}
           </>
         );
         return (
@@ -131,12 +133,12 @@ export function Checklist({ load, stamp, tr, busy, onFollow }: {
 }
 
 /** A rewritten line shows the words that differ, like a rewrite does. */
-function Changed({ before, after }: { before: string; after: string }) {
+function Changed({ before, after, names }: { before: string; after: string; names: [string, string] }) {
   const [left, right] = marked(before, after, [], []);
-  return <><Passage parts={left} side="del" /><Passage parts={right} side="ins" /></>;
+  return <div><b className="which">{names[0]}</b><Passage parts={left} side="del" /><b className="which">{names[1]}</b><Passage parts={right} side="ins" /></div>;
 }
 
-function LineDiff({ before, after, tr }: { before: string; after: string; tr: Translator }) {
+function LineDiff({ before, after, names: [now, then], tr }: { before: string; after: string; names: [string, string]; tr: Translator }) {
   const edits = diff(before.split("\n"), after.split("\n"));
   if (edits.every((e) => e.type === "same")) return <p className="quiet">{tr.t("noChange")}</p>;
   const blocks: { type: string; lines: string[] }[] = [];
@@ -151,11 +153,11 @@ function LineDiff({ before, after, tr }: { before: string; after: string; tr: Tr
         block.type === "same" ? (
           <p key={i} className="skipped">{tr.t("unchangedLines", { n: block.lines.length })}</p>
         ) : block.type === "removed" && blocks[i + 1]?.type === "added" ? (
-          <Changed key={i} before={block.lines.join("\n")} after={blocks[i + 1]!.lines.join("\n")} />
+          <Changed key={i} before={block.lines.join("\n")} after={blocks[i + 1]!.lines.join("\n")} names={[now, then]} />
         ) : block.type === "added" && blocks[i - 1]?.type === "removed" ? null : block.type === "removed" ? (
-          <p key={i} className="passage del"><del>{block.lines.join("\n")}</del></p>
+          <div key={i}><b className="which">{now}</b><p className="passage del"><del>{block.lines.join("\n")}</del></p></div>
         ) : (
-          <p key={i} className="passage ins"><ins>{block.lines.join("\n")}</ins></p>
+          <div key={i}><b className="which">{then}</b><p className="passage ins"><ins>{block.lines.join("\n")}</ins></p></div>
         ),
       )}
     </div>
@@ -178,13 +180,13 @@ export function Versions({ client, path, version, content, tr, busy, onRestore }
         <li key={v.version}>
           <button className="row" aria-expanded={open?.n === v.version} disabled={v.version === version} onClick={() => show(v.version)}>
             <b className="number">{v.version}</b>
-            <span className="grow">{tr.reason(v.reason)}<time>{time.format(new Date(v.created_at))}</time></span>
+            <span className="grow">{tr.reason(v.reason)}{v.excerpt && <span className="preview">{v.excerpt}</span>}<time>{time.format(new Date(v.created_at))}</time></span>
             {v.version === version && <span className="status">{tr.t("current")}</span>}
           </button>
           {open?.n === v.version && (
             <div className="version-body">
-              <LineDiff before={content} after={open.content} tr={tr} />
               <button className="primary" disabled={busy} onClick={() => onRestore(v.version)}>{tr.t("restore")}</button>
+              <LineDiff before={content} after={open.content} names={[`${tr.t("current")} · ${version}`, tr.t("version", { n: v.version })]} tr={tr} />
             </div>
           )}
         </li>

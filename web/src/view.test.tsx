@@ -17,7 +17,7 @@ const blocked: Lock = {
   after: [{ kind: "number", value: "6 ms", start: 8, end: 12 }],
 };
 const item = (lock: Lock, source: Suggestion["source"]): Suggestion =>
-  ({ id: "1", path: "a.md", original: before, replacement: after, note: "", source, start: 0, end: 13, lock });
+  ({ id: "1", path: "a.md", original: before, replacement: after, note: "", source, start: 0, end: 13, status: "open", lock });
 const list = (s: Suggestion, lang: "en" | "zh" = "en") => {
   const nothing = () => undefined;
   return renderToStaticMarkup(
@@ -52,7 +52,7 @@ describe("rewrites", () => {
   it("offers no way to accept changed facts", () => {
     const html = list(item(blocked, "author"));
     expect(html).toContain("Facts changed");
-    expect(html).toContain("Repair");
+    expect(html).toContain("Edit by hand");
     expect(html).not.toContain("Put facts back");
     expect(html).not.toContain("Accept");
   });

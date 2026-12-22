@@ -366,3 +366,53 @@ def test_a_decision_can_be_taken_back(service, project):
     assert restored["content"] == row["content"]
     assert [s["id"] for s in service.suggestions(project, "main.md")] == [item["id"]]
     assert "worked for 36 hours" in service.accept(project, item["id"])["content"]
+
+
+# ---- second thoughts
+
+
+def test_one_rewrite_is_taken_back_and_later_edits_stay(service, project):
+    first = propose(service, project, "The pump ran for 36 hours", "The pump worked for 36 hours")
+    service.accept(project, first["id"])
+    text = service.store.file(project, "main.md")["content"]
+    service.store.save(project, "main.md", "Note.\n\n" + text, 2, "edit")
+    assert [c["status"] for c in service.closed(project, "main.md")] == ["accepted"]
+    back = service.withdraw(project, first["id"])
+    assert back["content"] == "Note.\n\n" + TEXT
+    assert service.closed(project, "main.md") == []
+    assert [s["id"] for s in service.suggestions(project, "main.md")] == [first["id"]]
+    service.dismiss(project, first["id"])
+    assert service.withdraw(project, first["id"])["version"] == back["version"]
+    with pytest.raises(Conflict):
+        service.withdraw(project, first["id"])
+
+
+def test_a_rewrite_that_was_edited_since_cannot_be_taken_back(service, project):
+    first = propose(service, project, "The pump ran for 36 hours", "The pump worked for 36 hours")
+    service.accept(project, first["id"])
+    service.store.save(project, "main.md", TEXT.replace("The pump ran", "Pumps ran"), 2, "edit")
+    assert service.closed(project, "main.md") == []
+    with pytest.raises(Conflict):
+        service.withdraw(project, first["id"])
+
+
+def test_a_corrected_model_answer_is_still_marked_as_one(service, project):
+    row = service.store.file(project, "main.md")
+    start, end = span("The pump ran for 36 hours")
+    made = service._propose(row, TEXT[start:end], "The pump worked for 63 hours", start, "model")
+    fixed = service.propose(project, "main.md", start, end, "The pump worked for 36 hours", 1, made["id"])
+    assert fixed["source"] == "model"
+    own = service.propose(project, "main.md", start, end, "The pump went on for 36 hours", 1)
+    assert own["source"] == "author"
+
+
+def test_versions_say_what_changed(service, project):
+    service.store.save(project, "main.md", TEXT.replace("ran for", "worked for", 1), 1, "edit")
+    rows = service.versions(project, "main.md")
+    assert rows[0]["excerpt"].startswith("worked for 36 hours")
+    assert rows[1]["excerpt"] == "" and "content" not in rows[0]
+
+
+def test_theses_never_share_a_name(service):
+    names = [service.import_archive("Moss", make_zip(FILES))["name"] for _ in range(3)]
+    assert names == ["Moss", "Moss (2)", "Moss (3)"]

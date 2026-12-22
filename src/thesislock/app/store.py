@@ -153,7 +153,7 @@ class Store:
     def versions(self, project_id: str, path: str) -> list[Row]:
         self.file(project_id, path)
         return self._all(
-            "SELECT version, reason, created_at, length(content) AS size FROM versions"
+            "SELECT version, reason, created_at, length(content) AS size, content FROM versions"
             " WHERE project_id = ? AND path = ? ORDER BY version DESC",
             project_id, path,
         )  # fmt: skip

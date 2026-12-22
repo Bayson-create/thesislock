@@ -93,7 +93,7 @@ interface Props {
   onChange(text: string): void;
   onSave(): void;
   /** A position in the saved text. */
-  onPoint(position: number): void;
+  onPoint(position: number, sign: boolean): void;
 }
 
 export function Editor({ ref, path, base, label, ranges: marks, onChange, onSave, onPoint }: Props) {
@@ -103,6 +103,7 @@ export function Editor({ ref, path, base, label, ranges: marks, onChange, onSave
   latest.current = { onChange, onSave, onPoint, base };
   const attributes = useRef(new Compartment());
   const frozen = useRef(new Compartment());
+  const onSign = useRef(false);
 
   useEffect(() => {
     const editor = new EditorView({
@@ -123,10 +124,11 @@ export function Editor({ ref, path, base, label, ranges: marks, onChange, onSave
           ranges,
           attributes.current.of([]),
           frozen.current.of([]),
+          EditorView.domEventHandlers({ mousedown: (event) => { onSign.current = event.target instanceof Element && event.target.closest(".m-sign") !== null; } }),
           EditorView.updateListener.of((update) => {
             if (update.docChanged) latest.current.onChange(update.state.doc.toString());
             else if (update.selectionSet && update.state.selection.main.empty && update.transactions.some((t) => t.isUserEvent("select.pointer")))
-              latest.current.onPoint(mapper(update.state.doc.toString(), latest.current.base)(update.state.selection.main.head));
+              latest.current.onPoint(mapper(update.state.doc.toString(), latest.current.base)(update.state.selection.main.head), onSign.current);
           }),
         ],
       }),
