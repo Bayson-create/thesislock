@@ -1,0 +1,30 @@
+[
+  {
+    "split": "dev",
+    "pairs": 46,
+    "changed": 30,
+    "safe": 16,
+    "recall": 1.0,
+    "precision": 1.0,
+    "fact_changes_blocked": "18/18",
+    "safe_edits_blocked": "0/16",
+    "safe_edits_needing_confirmation": "0/16",
+    "missed": [],
+    "false_alarms": []
+  },
+  {
+    "split": "heldout",
+    "pairs": 59,
+    "changed": 39,
+    "safe": 20,
+    "recall": 0.974,
+    "precision": 1.0,
+    "fact_changes_blocked": "21/24",
+    "safe_edits_blocked": "0/20",
+    "safe_edits_needing_confirmation": "0/20",
+    "missed": [
+      "heldout-023 subjects swapped"
+    ],
+    "false_alarms": []
+  }
+]
