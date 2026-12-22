@@ -25,6 +25,7 @@ _SECTIONS = {
 _LIMITATION = re.compile(r"\blimitations?\b|\bthreats? to validity\b|局限|不足之处", re.I)
 _FUTURE = re.compile(r"\bfuture (?:work|research|studies)\b|\boutlook\b|未来工作|未来研究|后续研究|展望", re.I)
 _QUESTION = re.compile(r"\bresearch questions?\b|\bRQ\s?\d\b|\bhypothes[ei]s\b|研究问题|研究假设", re.I)
+_FIGURE = re.compile(r"!\[[^\]]*\]\([^)\s]+?\.(\w+)[^)]*\)|\\includegraphics(?:\[[^\]]*\])?\{[^}]+?\.(\w+)\}")
 _VECTOR = {"pdf", "svg", "eps", "tikz"}
 MAX_TOP_LEVEL = 8
 NOT_JUDGED = ("novelty", "method_fit", "claims_supported", "sources_read")
@@ -37,10 +38,13 @@ class Item:
     data: Mapping[str, str | int] = field(default_factory=dict)
 
 
-def _ratio(id_: str, part: int, whole: int) -> Item:
+def _ratio(id_: str, part: int, whole: int, path: str | None = None) -> Item:
+    """`path` is the first file with something left to do."""
     if whole == 0:
         return Item(id_, "not_judged", {"part": 0, "whole": 0})
-    return Item(id_, "pass" if part == whole else "attention", {"part": part, "whole": whole})
+    if part == whole:
+        return Item(id_, "pass", {"part": part, "whole": whole})
+    return Item(id_, "attention", {"part": part, "whole": whole, **({"path": path} if path else {})})
 
 
 def assess(files: Mapping[str, str]) -> list[Item]:
@@ -66,14 +70,16 @@ def assess(files: Mapping[str, str]) -> list[Item]:
     chapters = sum(1 for h in heads if h.level == top)
     items.append(Item("chapters", "pass" if chapters <= MAX_TOP_LEVEL else "attention", {"count": chapters}))
 
-    report = bib.audit({d.path: d.prose for d in docs}, {p: t for p, t in files.items() if rules.is_bibliography(p)})
-    items.append(_ratio("sources_listed", report.cited - len(report.missing), report.cited))
+    libraries = {p: t for p, t in files.items() if rules.is_bibliography(p)}
+    report = bib.audit({d.path: d.prose for d in docs}, libraries)
+    unlisted = next((d.path for d in docs if set(report.missing) & set(bib.cited_keys(d.prose))), None)
+    incomplete = next((p for p, t in libraries.items() if any(e.key in report.without_doi for e in bib.parse(t))), None)
+    items.append(_ratio("sources_listed", report.cited - len(report.missing), report.cited, unlisted))
     listed = report.cited - len(report.missing)
-    items.append(_ratio("doi", listed - len(report.without_doi), listed))
+    items.append(_ratio("doi", listed - len(report.without_doi), listed, incomplete))
 
-    figures = re.findall(r"!\[[^\]]*\]\([^)\s]+?\.(\w+)[^)]*\)|\\includegraphics(?:\[[^\]]*\])?\{[^}]+?\.(\w+)\}",
-                         "\n".join(d.text for d in docs))  # fmt: skip
-    kinds = [(a or b).lower() for a, b in figures]
-    items.append(_ratio("vector_figures", sum(k in _VECTOR for k in kinds), len(kinds)))
+    figures = [(d.path, (a or b).lower()) for d in docs for a, b in _FIGURE.findall(d.text)]
+    raster = next((path for path, kind in figures if kind not in _VECTOR), None)
+    items.append(_ratio("vector_figures", sum(kind in _VECTOR for _, kind in figures), len(figures), raster))
     items += [Item(id_, "not_judged") for id_ in NOT_JUDGED]
     return items

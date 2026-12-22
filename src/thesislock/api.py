@@ -219,6 +219,11 @@ def create_app(service: Service, *, allowed_hosts: Iterable[str] = LOOPBACK, dem
         service.dismiss(project, suggestion)
         return Response(status_code=204)
 
+    @app.post("/api/projects/{project}/suggestions/{suggestion}/reopen", status_code=204)
+    def reopen(project: str, suggestion: str) -> Response:
+        service.reopen(project, suggestion)
+        return Response(status_code=204)
+
     @app.post("/api/projects/{project}/edit", status_code=201)
     async def edit(project: str, body: EditBody) -> dict[str, Any]:
         return await service.edit(project, body.path, body.start, body.end, body.instruction, body.base_version)

@@ -71,7 +71,7 @@ export function diff<T>(before: T[], after: T[], same: (a: T, b: T) => boolean =
 export const words = (text: string): string[] =>
   text.match(/[\p{Script=Han}]|[\p{L}\p{N}]+(?:[.'’-][\p{L}\p{N}]+)*|\s+|[^\p{L}\p{N}\s]/gu) ?? [];
 
-export type Mark = "changed" | "locked";
+export type Mark = "changed" | "locked" | "broken";
 export interface Segment { text: string; marks: Mark[] }
 
 /** Split `text` at every range border and tag each piece with the marks that cover it. */
@@ -85,17 +85,20 @@ export function segments(text: string, ranges: { start: number; end: number; mar
 
 /** Both sides of a rewrite with changed words and locked facts marked. */
 export function marked(before: string, after: string, left: Token[], right: Token[]): [Segment[], Segment[]] {
+  const broken = collate(before, after, left, right).filter((pair) => pair.state === "changed");
   const edits = diff(words(before), words(after));
-  const side = (text: string, type: "removed" | "added", tokens: Token[]): Segment[] => {
+  const side = (text: string, type: "removed" | "added", tokens: Token[], wrong: (Place | null)[]): Segment[] => {
     const at = offsets(text);
     const ranges = tokens.map((t) => ({ start: at.toUnits(t.start), end: at.toUnits(t.end), mark: "locked" as Mark }));
+    ranges.unshift(...wrong.flatMap((place) => (place ? [{ ...place, mark: "broken" as Mark }] : [])));
     let position = 0;
     for (const edit of edits) {
       if (edit.type !== "same" && edit.type !== type) continue;
       const end = position + edit.value.length;
       if (edit.type === type) {
         const last = ranges.at(-1);
-        const blank = !edit.value.trim();
+        // A changed fact already has a mark of its own.
+        const blank = !edit.value.trim() || wrong.some((place) => place && position < place.end && end > place.start);
         // One mark for a run of changed words, without the spaces at its ends.
         if (last?.mark === "changed" && !blank && !text.slice(last.end, position).trim()) last.end = end;
         else if (!blank) ranges.push({ start: position, end, mark: "changed" });
@@ -104,20 +107,27 @@ export function marked(before: string, after: string, left: Token[], right: Toke
     }
     return segments(text, ranges);
   };
-  return [side(before, "removed", left), side(after, "added", right)];
+  return [
+    side(before, "removed", left, broken.map((pair) => pair.from)),
+    side(after, "added", right, broken.map((pair) => pair.to)),
+  ];
 }
 
-export interface Pair { before: string | null; after: string | null; state: "kept" | "moved" | "changed" }
+export interface Place { start: number; end: number }
+export interface Pair {
+  before: string | null; after: string | null; state: "kept" | "moved" | "changed";
+  /** Where the fact stands on each side. */
+  from: Place | null; to: Place | null;
+}
 
 /** Pair the locked facts of both sides, in reading order, so they can be drawn as aligned columns. */
 export function collate(before: string, after: string, left: Token[], right: Token[]): Pair[] {
   const raw = (text: string, tokens: Token[]) => {
     const at = offsets(text);
-    return tokens.map((t) => ({
-      id: `${t.kind}:${t.value}`,
-      kind: t.kind,
-      text: text.slice(at.toUnits(t.start), at.toUnits(t.end)).replace(/\s+/g, " "),
-    }));
+    return tokens.map((t) => {
+      const place = { start: at.toUnits(t.start), end: at.toUnits(t.end) };
+      return { id: `${t.kind}:${t.value}`, kind: t.kind, place, text: text.slice(place.start, place.end).replace(/\s+/g, " ") };
+    });
   };
   const a = raw(before, left);
   const b = raw(after, right);
@@ -144,20 +154,60 @@ export function collate(before: string, after: string, left: Token[], right: Tok
   let i = 0;
   let j = 0;
   for (const { type, value } of edits) {
-    if (type === "same") pairs.push({ before: a[i++]!.text, after: b[j++]!.text, state: "kept" });
+    if (type === "same") {
+      const [one, two] = [a[i++]!, b[j++]!];
+      pairs.push({ before: one.text, after: two.text, state: "kept", from: one.place, to: two.place });
+    }
     else if (type === "removed") {
       i++;
       pairs.push({
         before: value.text,
         after: matched.get(value)?.text ?? null,
         state: moved.has(value) ? "moved" : "changed",
+        from: value.place,
+        to: matched.get(value)?.place ?? null,
       });
     } else {
       j++;
-      if (single.has(value)) pairs.push({ before: null, after: value.text, state: "changed" });
+      if (single.has(value)) pairs.push({ before: null, after: value.text, state: "changed", from: null, to: value.place });
     }
   }
   return pairs;
+}
+
+/** The rewrite with every changed fact set back, or null when one was dropped or invented. */
+export function putBack(before: string, after: string, left: Token[], right: Token[]): string | null {
+  const wrong = collate(before, after, left, right).filter((pair) => pair.state === "changed");
+  if (!wrong.length || wrong.some((pair) => !pair.from || !pair.to)) return null;
+  return wrong
+    .sort((a, b) => b.to!.start - a.to!.start)
+    .reduce((text, { from, to }) => text.slice(0, to!.start) + before.slice(from!.start, from!.end) + text.slice(to!.end), after);
+}
+
+const PREAMBLE = /^(?:好的|当然|没问题|以下是|下面是|改写|修改|润色|sure|certainly|of course|here(?:'s| is| are)|okay|the revised)[^\n]{0,80}[:：]\s*\n+/i;
+const QUOTES: Record<string, string> = { '"': '"', "“": "”", "「": "」", "‘": "’" };
+
+/** The passage itself, without the greeting, code fence or quotation marks a chat model puts around it. */
+export function answerOnly(answer: string, original: string): string {
+  let text = answer.trim();
+  if (!PREAMBLE.test(original)) text = text.replace(PREAMBLE, "").trim();
+  if (!original.startsWith("```")) text = text.replace(/^```[^\n]*\n([\s\S]*?)\n```$/, "$1").trim();
+  const [first = "", last = ""] = [text[0], text.at(-1)];
+  if (text.length > 2 && QUOTES[first] === last && original[0] !== first && !text.slice(1, -1).includes(first)) text = text.slice(1, -1).trim();
+  return text;
+}
+
+const HEADING = /^(#|\\(?:part|chapter|(?:sub)*section|documentclass|title|label|begin|end)\b)/;
+
+/** The paragraph at a position, or the first one below it that is running text. */
+export function proseAt(text: string, position: number): [number, number] | null {
+  let range = paragraphAt(text, position);
+  while (range && HEADING.test(text.slice(...range))) {
+    const next = text.slice(range[1]).search(/\S/);
+    if (next < 0) return paragraphAt(text, position);
+    range = paragraphAt(text, range[1] + next + 1);
+  }
+  return range;
 }
 
 /** The paragraph around a position, without its surrounding space. */

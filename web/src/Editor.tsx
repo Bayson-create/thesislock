@@ -4,19 +4,42 @@ import { HighlightStyle, StreamLanguage, syntaxHighlighting } from "@codemirror/
 import { stex } from "@codemirror/legacy-modes/mode/stex";
 import { highlightSelectionMatches, search, searchKeymap } from "@codemirror/search";
 import { ChangeSet, Compartment, EditorState, StateEffect, StateField } from "@codemirror/state";
-import { Decoration, type DecorationSet, EditorView, keymap } from "@codemirror/view";
+import { Decoration, type DecorationSet, EditorView, keymap, WidgetType } from "@codemirror/view";
 import { tags } from "@lezer/highlight";
 import { useEffect, useImperativeHandle, useRef, type Ref } from "react";
+import { PATHS, type IconName } from "./Icon";
 import { singleChange } from "./text";
 
-export interface Range { from: number; to: number; className: string }
+export interface Range { from: number; to: number; className: string; sign?: IconName }
 export interface EditorHandle {
   text(): string;
   selection(): [number, number];
+  /** The first and last position on screen. */
+  visible(): [number, number];
   replace(text: string): void;
   reveal(from: number, to: number): void;
   /** No typing while the server rewrites the text, or those keystrokes would be lost. */
   freeze(on: boolean): void;
+}
+
+/** The state of a marked passage, readable without colour. */
+class Sign extends WidgetType {
+  constructor(readonly name: IconName, readonly look: string) { super(); }
+  /** A click on the sign counts as a click on the passage. */
+  override ignoreEvent() { return false; }
+  override eq(other: Sign) { return other.name === this.name && other.look === this.look; }
+  override toDOM() {
+    const box = document.createElement("span");
+    box.className = `m-sign ${this.look}`;
+    box.setAttribute("aria-hidden", "true");
+    const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    svg.setAttribute("viewBox", "0 0 24 24");
+    const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+    path.setAttribute("d", PATHS[this.name]);
+    svg.append(path);
+    box.append(svg);
+    return box;
+  }
 }
 
 const setRanges = StateEffect.define<Range[]>();
@@ -29,7 +52,10 @@ const ranges = StateField.define<DecorationSet>({
         return Decoration.set(
           effect.value
             .filter((r) => r.from < r.to && r.to <= limit)
-            .map((r) => Decoration.mark({ class: r.className }).range(r.from, r.to)),
+            .flatMap((r) => [
+              Decoration.mark({ class: r.className }).range(r.from, r.to),
+              ...(r.sign ? [Decoration.widget({ widget: new Sign(r.sign, r.className), side: 1 }).range(r.from)] : []),
+            ]),
           true,
         );
       }
@@ -48,12 +74,11 @@ const look = HighlightStyle.define([
   { tag: [tags.keyword, tags.tagName, tags.atom], color: "var(--pencil)" },
 ]);
 
-/** Where a position of the saved text is now. */
-function mapper(base: string, editor: EditorView): (position: number) => number {
-  const now = editor.state.doc.toString();
-  if (now === base) return (position) => position;
-  const changes = ChangeSet.of(singleChange(base, now), base.length);
-  return (position) => changes.mapPos(Math.min(position, base.length));
+/** Where a position of one text is in the other. */
+function mapper(from: string, to: string): (position: number) => number {
+  if (from === to) return (position) => position;
+  const changes = ChangeSet.of(singleChange(from, to), from.length);
+  return (position) => changes.mapPos(Math.min(position, from.length));
 }
 
 const language = (path: string) => (path.endsWith(".md") ? markdown() : StreamLanguage.define(stex));
@@ -67,14 +92,15 @@ interface Props {
   ranges: Range[];
   onChange(text: string): void;
   onSave(): void;
+  /** A position in the saved text. */
   onPoint(position: number): void;
 }
 
 export function Editor({ ref, path, base, label, ranges: marks, onChange, onSave, onPoint }: Props) {
   const host = useRef<HTMLDivElement>(null);
   const view = useRef<EditorView>(null);
-  const latest = useRef({ onChange, onSave, onPoint });
-  latest.current = { onChange, onSave, onPoint };
+  const latest = useRef({ onChange, onSave, onPoint, base });
+  latest.current = { onChange, onSave, onPoint, base };
   const attributes = useRef(new Compartment());
   const frozen = useRef(new Compartment());
 
@@ -100,7 +126,7 @@ export function Editor({ ref, path, base, label, ranges: marks, onChange, onSave
           EditorView.updateListener.of((update) => {
             if (update.docChanged) latest.current.onChange(update.state.doc.toString());
             else if (update.selectionSet && update.state.selection.main.empty && update.transactions.some((t) => t.isUserEvent("select.pointer")))
-              latest.current.onPoint(update.state.selection.main.head);
+              latest.current.onPoint(mapper(update.state.doc.toString(), latest.current.base)(update.state.selection.main.head));
           }),
         ],
       }),
@@ -120,7 +146,7 @@ export function Editor({ ref, path, base, label, ranges: marks, onChange, onSave
   useEffect(() => {
     const editor = view.current;
     if (!editor) return;
-    const at = mapper(base, editor);
+    const at = mapper(base, editor.state.doc.toString());
     editor.dispatch({ effects: setRanges.of(marks.map((m) => ({ ...m, from: at(m.from), to: at(m.to) }))) });
   }, [marks, base]);
 
@@ -129,6 +155,12 @@ export function Editor({ ref, path, base, label, ranges: marks, onChange, onSave
     selection: () => {
       const main = view.current?.state.selection.main;
       return [main?.from ?? 0, main?.to ?? 0];
+    },
+    visible: () => {
+      const editor = view.current;
+      if (!editor) return [0, 0];
+      const { scrollTop, clientHeight } = editor.scrollDOM;
+      return [editor.lineBlockAtHeight(scrollTop).from, editor.lineBlockAtHeight(scrollTop + clientHeight * 0.8).to];
     },
     replace: (text) => {
       const editor = view.current;
@@ -139,12 +171,12 @@ export function Editor({ ref, path, base, label, ranges: marks, onChange, onSave
     reveal: (from, to) => {
       const editor = view.current;
       if (!editor || to > base.length) return;
-      const target = mapper(base, editor)(from);
+      const target = mapper(base, editor.state.doc.toString())(from);
       editor.dispatch({ selection: { anchor: target }, effects: EditorView.scrollIntoView(target, { y: "center" }) });
     },
     freeze: (on) =>
       view.current?.dispatch({ effects: frozen.current.reconfigure(on ? EditorState.readOnly.of(true) : []) }),
   }));
 
-  return <div className="editor" ref={host} />;
+  return <div className={path.endsWith(".bib") ? "editor source" : "editor"} ref={host} />;
 }

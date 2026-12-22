@@ -49,7 +49,10 @@ class Service:
                     "version": r["version"],
                     "errors": sum(f.severity == "error" for f in found.get(r["path"], [])),
                     "warnings": sum(f.severity == "warning" for f in found.get(r["path"], [])),
+                    "issues": len(found.get(r["path"], [])),
+                    "fixes": sum(f.fix is not None for f in found.get(r["path"], [])),
                     "suggestions": sum(s["path"] == r["path"] for s in waiting),
+                    "blocked": sum(s["path"] == r["path"] and _lock(s).verdict == "blocked" for s in waiting),
                 }
                 for r in rows
             ],
@@ -183,6 +186,13 @@ class Service:
             if self.store.suggestion(project_id, suggestion_id)["status"] != "open":
                 raise Conflict("suggestion_closed")
             self.store.resolve_suggestion(suggestion_id, "dismissed")
+
+    def reopen(self, project_id: str, suggestion_id: str) -> None:
+        """Take back an accept or a dismissal. The passage is searched again, so older offsets do no harm."""
+        with self.store.transaction():
+            if self.store.suggestion(project_id, suggestion_id)["status"] not in ("accepted", "dismissed"):
+                raise Conflict("suggestion_closed")
+            self.store.reopen_suggestion(suggestion_id)
 
     # model and network, both only on request
 

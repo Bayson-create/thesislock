@@ -1,18 +1,20 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { api, ApiError, type FileInfo, type FileRow, type Finding, type State, type Suggestion } from "./api";
+import { api, ApiError, type FileInfo, type FileRow, type Finding, type Item, type State, type Suggestion } from "./api";
 import { Editor, type EditorHandle, type Range } from "./Editor";
 import { translator, type Key, type Lang } from "./i18n";
 import { Icon, type IconName } from "./Icon";
 import { Checklist, Issues, Versions } from "./Panels";
 import { Composer, RewriteList, type Draft } from "./Rewrites";
-import { offsets, paragraphAt } from "./text";
+import { offsets, proseAt } from "./text";
 
 type Tab = "rewrites" | "issues" | "versions" | "checklist";
 type Pane = "files" | "text" | "review";
 interface Toast { text: string; bad?: boolean; undo?: () => void; conflict?: number }
 
+const VERDICT_SIGN: Record<Suggestion["lock"]["verdict"], IconName> = { kept: "lock", confirm: "eye", blocked: "broken" };
+const ISSUE_SIGN: Record<Finding["severity"], IconName> = { error: "stop", warning: "warn", info: "dash" };
 const TABS: Tab[] = ["rewrites", "issues", "versions", "checklist"];
-const PANES: [Pane, IconName][] = [["files", "files"], ["text", "text"], ["review", "lock"]];
+const PANES: [Pane, IconName][] = [["files", "files"], ["text", "text"], ["review", "review"]];
 
 function remembered<T extends string>(key: string, allowed: readonly T[], fallback: T): T {
   const value = localStorage.getItem(key) as T | null;
@@ -48,14 +50,22 @@ export function App() {
   const [dirty, setDirty] = useState(false);
   const [busy, setBusy] = useState(false);
   const [toast, setToast] = useState<Toast | null>(null);
+  const [issue, setIssue] = useState<Finding | null>(null);
   const [removing, setRemoving] = useState(false);
   const editor = useRef<EditorHandle>(null);
   const upload = useRef<HTMLInputElement>(null);
   const dialog = useRef<HTMLDialogElement>(null);
   const current = useRef("");
   const saveAgain = useRef(false);
+  /** Unfinished rewrites, one per file, so that looking elsewhere does not lose them. */
+  const drafts = useRef(new Map<string, Draft>());
 
   const client = useMemo(() => api.project(projectId), [projectId]);
+  const write = (next: Draft | null) => {
+    if (next) drafts.current.set(current.current, next);
+    else drafts.current.delete(current.current);
+    setDraft(next);
+  };
 
   useEffect(() => {
     document.documentElement.lang = lang === "zh" ? "zh-CN" : "en";
@@ -113,9 +123,10 @@ export function App() {
     if (current.current !== `${id}/${path}`) return open;
     setFiles(overview.files);
     setFindings(check.findings);
+    setIssue(null);
     setLocks(check.locks);
     setSuggestions(open);
-    setActive((id_) => (open.some((s) => s.id === id_) ? id_ : (open[0]?.id ?? null)));
+    setActive((id_) => (open.some((s) => s.id === id_) ? id_ : ((open.find((s) => s.lock.verdict === "blocked") ?? open[0])?.id ?? null)));
     return open;
   };
 
@@ -124,7 +135,7 @@ export function App() {
     current.current = `${id}/${path}`;
     setFile(row);
     setDirty(false);
-    setDraft(null);
+    setDraft(drafts.current.get(current.current) ?? null);
     setSuggestions([]);
     setFindings([]);
     setLocks([]);
@@ -204,7 +215,7 @@ export function App() {
   }, [busy]);
 
   /** Apply a server-side change and offer to take it back. */
-  const change = (text: string, work: (row: FileRow) => Promise<FileRow>) =>
+  const change = (text: string, work: (row: FileRow) => Promise<FileRow>, undone?: () => Promise<void>) =>
     act(() => frozen(async () => {
       const before = await saved();
       const row = await work(before);
@@ -213,10 +224,23 @@ export function App() {
         text,
         undo: () => act(() => frozen(async () => {
           // Restoring the older version also drops later edits, so those are saved as a version of their own first.
-          await adopt(await client.restore(row.path, before.version, (await latest(row)).version));
+          const back = await client.restore(row.path, before.version, (await latest(row)).version);
+          await undone?.();
+          await adopt(back);
         })),
       });
     }));
+
+  const fix = (f: Finding) => change(t("fixed"), (row) => client.fix(row.path, f.rule, f.start, row.version));
+
+  /** From an open checklist item to the file that keeps it open. */
+  const follow = (item: Item) =>
+    act(async () => {
+      await saved();
+      await openFile(projectId, String(item.data.path));
+      if (item.id === "vector_figures") setPane("text");
+      else setTab("issues");
+    });
 
   const switchFile = (path: string) => {
     if (path === file?.path) return setPane("text");
@@ -240,11 +264,15 @@ export function App() {
     let [from, to] = editor.current!.selection();
     while (from < to && /\s/.test(text[from]!)) from++;
     while (to > from && /\s/.test(text[to - 1]!)) to--;
-    const range = from < to ? [from, to] as const : paragraphAt(text, from);
+    if (from === to) {
+      const [top, bottom] = editor.current!.visible();
+      if (from < top || from > bottom) from = top;
+    }
+    const range = from < to ? [from, to] as const : proseAt(text, from);
     if (!range) return setToast({ text: t("e_bad_selection"), bad: true });
     void act(async () => {
       if (dirty) await refresh(projectId, (await saved()).path);
-      setDraft({ from: range[0], to: range[1], original: text.slice(...range), replacement: "" });
+      write({ from: range[0], to: range[1], original: text.slice(...range), replacement: "" });
       setTab("rewrites");
       setPane("review");
     });
@@ -262,10 +290,15 @@ export function App() {
       }
       const at = offsets(row.content);
       const added = await send(at.toPoints(from), at.toPoints(from + draft.original.length), row.version);
-      setDraft(null);
+      write(null);
       await refresh(projectId, row.path);
       setActive(added.id);
     });
+  const discard = () => {
+    const left = draft;
+    write(null);
+    if (left?.replacement.trim()) setToast({ text: t("discarded"), undo: () => { setToast(null); write(left); } });
+  };
 
   const importZip = (zip: File) =>
     act(async () => {
@@ -278,17 +311,17 @@ export function App() {
   const marks = useMemo<Range[]>(() => {
     // The filler fix also rewrites the next letter, which is not part of what the reader should look at.
     const visible = (f: Finding) => (f.rule === "STY002" ? f.start + String(f.data.text).length : f.end);
-    const range = (start: number, end: number, className: string) =>
-      ({ from: points.toUnits(start), to: points.toUnits(end), className });
+    const range = (start: number, end: number, className: string, sign?: IconName) =>
+      ({ from: points.toUnits(start), to: points.toUnits(end), className, ...(sign && { sign }) });
     return [
       ...locks.map(([start, end]) => range(start, end, "m-fact")),
-      ...(tab === "issues" ? findings.map((f) => range(f.start, visible(f), `m-issue ${f.severity}`)) : []),
+      ...(tab === "issues" ? findings.map((f) => range(f.start, visible(f), `m-issue ${f.severity}${f === issue ? " active" : ""}`, ISSUE_SIGN[f.severity])) : []),
       ...(tab === "rewrites" && !draft
-        ? suggestions.map((s) => range(s.start, s.end, `m-rewrite ${s.lock.verdict}${s.id === active ? " active" : ""}`))
+        ? suggestions.map((s) => range(s.start, s.end, `m-rewrite ${s.lock.verdict}${s.id === active ? " active" : ""}`, VERDICT_SIGN[s.lock.verdict]))
         : []),
-      ...(draft ? [{ from: draft.from, to: draft.to, className: "m-rewrite active" }] : []),
+      ...(draft ? [{ from: draft.from, to: draft.to, className: "m-rewrite drafting" }] : []),
     ];
-  }, [locks, findings, suggestions, active, tab, draft, points]);
+  }, [locks, findings, suggestions, active, issue, tab, draft, points]);
 
   const show = (start: number, end: number) => editor.current?.reveal(points.toUnits(start), points.toUnits(end));
   const openRewrite = (item: Suggestion) => {
@@ -297,9 +330,10 @@ export function App() {
   };
   const point = (position: number) => {
     const hit = suggestions.find((s) => points.toUnits(s.start) <= position && position <= points.toUnits(s.end));
-    if (!hit || dirty || draft) return;
+    if (!hit || draft) return;
     setActive(hit.id);
     setTab("rewrites");
+    setPane("review");
     requestAnimationFrame(() => document.getElementById(`rewrite-${hit.id}`)?.scrollIntoView({ block: "nearest" }));
   };
 
@@ -336,8 +370,9 @@ export function App() {
             <li key={f.path}>
               <button aria-current={f.path === file?.path || undefined} disabled={busy} onClick={() => switchFile(f.path)}>
                 <span className="grow">{f.path}</span>
-                {f.suggestions > 0 && <span className="count" aria-label={`${t("rewrites")} ${f.suggestions}`}><Icon name="pen" size={13} />{f.suggestions}</span>}
-                {f.errors > 0 && <span className="count bad" aria-label={`${t("error")} ${f.errors}`}><Icon name="cross" size={13} />{f.errors}</span>}
+                {f.blocked > 0 && <span className="count bad" aria-label={`${t("blocked")} ${f.blocked}`} title={t("blocked")}><Icon name="broken" size={14} />{f.blocked}</span>}
+                {f.suggestions > f.blocked && <span className="count" aria-label={`${t("rewrites")} ${f.suggestions - f.blocked}`} title={t("rewrites")}><Icon name="pen" size={14} />{f.suggestions - f.blocked}</span>}
+                {f.errors > 0 && <span className="count bad" aria-label={`${t("error")} ${f.errors}`} title={t("error")}><Icon name="stop" size={14} />{f.errors}</span>}
               </button>
             </li>
           ))}
@@ -348,7 +383,7 @@ export function App() {
           <button disabled={busy} onClick={() => upload.current?.click()}><Icon name="up" />{t("importZip")}</button>
           {project && (
             <>
-              <a className="button" href={client.exportUrl} download><Icon name="down" />{t("exportZip")}</a>
+              <a className="button" href={client.exportUrl} download onClick={() => setToast({ text: t("exported") })}><Icon name="down" />{t("exportZip")}</a>
               <button className="quiet-button" disabled={busy} onClick={() => setRemoving(true)}><Icon name="trash" />{t("remove")}</button>
             </>
           )}
@@ -365,13 +400,20 @@ export function App() {
               </span>
               <span className="grow" />
               {dirty && <button disabled={busy} onClick={save}>{t("save")}</button>}
-              <button className="primary" disabled={busy} onMouseDown={(e) => e.preventDefault()} onClick={compose}>
+              <button className={active && tab === "rewrites" ? undefined : "primary"} disabled={busy} onMouseDown={(e) => e.preventDefault()} onClick={compose}>
                 <Icon name="pen" />{t("rewrite")}
               </button>
             </div>
             <Editor key={`${projectId}/${file.path}`} ref={editor} path={file.path} base={file.content}
               label={t("editor", { path: file.path })} ranges={marks}
               onChange={(text) => setDirty(text !== file.content)} onSave={save} onPoint={point} />
+            {issue && tab === "issues" && (
+              <div className="note">
+                <button className="round" aria-label={t("review")} onClick={() => setPane("review")}><Icon name="review" /></button>
+                <span className="grow">{tr.rule(issue)}</span>
+                {issue.fix !== null && <button disabled={busy} onClick={() => fix(issue)}>{t("fix")}</button>}
+              </div>
+            )}
           </>
         ) : (
           <div className="blank">
@@ -403,7 +445,7 @@ export function App() {
               {tab === "rewrites" && (
                 <>
                   {draft && (
-                    <Composer key={draft.from} draft={draft} model={state?.model ?? null} tr={tr} busy={busy} onClose={() => setDraft(null)}
+                    <Composer key={draft.from} draft={draft} model={state?.model ?? null} tr={tr} busy={busy} onClose={discard} onText={(replacement) => write({ ...draft, replacement })}
                       onAdd={(text) => submit((s, e, v) => client.propose(file.path, s, e, text, v))}
                       onAsk={(wish) => submit((s, e, v) => client.edit(file.path, s, e, wish, v))} />
                   )}
@@ -417,9 +459,19 @@ export function App() {
                   {!draft && !suggestions.length && <p className="empty">{t("noRewrites")}</p>}
                   {!draft && (
                     <RewriteList items={suggestions} active={active} tr={tr} busy={busy} onOpen={openRewrite}
-                      onAccept={(s) => change(t("accepted"), () => client.accept(s.id, s.lock.verdict === "confirm"))}
-                      onDismiss={(s) => act(async () => { await client.dismiss(s.id); await refresh(projectId, file.path); setToast({ text: t("dismissed") }); })}
-                      onRepair={(s) => setDraft({ from: points.toUnits(s.start), to: points.toUnits(s.end), original: s.original, replacement: s.replacement })} />
+                      onAccept={(s) => change(t("accepted"), () => client.accept(s.id, s.lock.verdict === "confirm"), () => client.reopen(s.id))}
+                      onDismiss={(s) => act(async () => { await client.dismiss(s.id); await refresh(projectId, file.path); setToast({ text: t("dismissed"), undo: () => act(async () => { await client.reopen(s.id); await refresh(projectId, file.path); setActive(s.id); }) }); })}
+                      onLocate={(s) => { show(s.start, s.end); setPane("text"); }}
+                      onPutBack={(s, text) => act(async () => {
+                        const row = await saved();
+                        const at = offsets(row.content);
+                        const start = at.toUnits(s.start);
+                        if (row.content.slice(start, start + s.original.length) !== s.original) throw new ApiError("anchor_missing", 409);
+                        const fixed = await client.propose(file.path, s.start, s.end, text, row.version);
+                        await refresh(projectId, file.path);
+                        setActive(fixed.id);
+                      })}
+                      onRepair={(s) => write({ from: points.toUnits(s.start), to: points.toUnits(s.end), original: s.original, replacement: s.replacement, repair: true })} />
                   )}
                 </>
               )}
@@ -434,9 +486,10 @@ export function App() {
                       setToast({ text: t(result.failed ? "doiPartial" : "doiDone", result) });
                     })}>{t("findDois")}</button>
                   )}
-                  <Issues items={findings} tr={tr} busy={busy}
-                    onShow={(f) => { show(f.start, f.end); setPane("text"); }}
-                    onFix={(f) => change(t("fixed"), (row) => client.fix(row.path, f.rule, f.start, row.version))} />
+                  <Issues items={findings} files={files.filter((f) => f.path !== file.path)} content={file.content} active={issue} tr={tr} busy={busy}
+                    onFile={(path) => act(async () => { await saved(); await openFile(projectId, path); })}
+                    onShow={(f) => { setIssue(f); show(f.start, f.end); setPane("text"); }}
+                    onFix={fix} />
                 </>
               )}
               {tab === "versions" && (
@@ -444,7 +497,7 @@ export function App() {
                   onRestore={(n) => change(t("restored", { n }), (row) => client.restore(row.path, n, row.version))} />
               )}
               {tab === "checklist" && (
-                <Checklist load={client.checklist} stamp={`${projectId}${file.path}${file.version}`} tr={tr} />
+                <Checklist load={client.checklist} stamp={`${projectId}${file.path}${file.version}`} tr={tr} busy={busy} onFollow={follow} />
               )}
             </div>
           </>

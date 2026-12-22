@@ -8,7 +8,7 @@ const en = {
   toDark: "Dark theme", toLight: "Light theme", language: "中文", noProject: "No thesis yet", loading: "Loading",
   save: "Save", saved: "Saved", unsaved: "Not saved", version: "Version {n}", editor: "Text of {path}",
   rewrite: "Rewrite", newRewrite: "New rewrite", original: "Original", rewritten: "Rewrite",
-  pasteHere: "Paste the rewritten passage", copyPrompt: "Copy prompt", copied: "Copied", addRewrite: "Add",
+  pasteHere: "Paste the rewritten passage", copyPrompt: "Copy prompt", copied: "Copied", addRewrite: "Add to review", putBack: "Put facts back", repairing: "Repair rewrite", exported: "Exported", otherFiles: "Other files", issueCount: "{n} issues", fixCount: "{n} fixable", removes: "removed", discarded: "Draft discarded", retry: "Try again",
   instruction: "Shorter and clearer", askModel: "Ask {model}", reviewModel: "Review with {model}", close: "Close",
   kept: "Facts kept", confirm: "Check meaning", blocked: "Facts changed", accept: "Accept",
   acceptChecked: "Meaning is right, accept", dismiss: "Dismiss", repair: "Repair", aiMade: "AI-generated",
@@ -23,6 +23,7 @@ const en = {
   reason_import: "Imported", reason_edit: "Edited", "reason_suggestion:author": "Rewrite accepted",
   "reason_suggestion:example": "Rewrite accepted", "reason_suggestion:model": "AI rewrite accepted",
   "reason_suggestion:crossref": "DOI added", reason_fix: "Fixed", reason_restore: "Restored version {n}",
+  missingParts: "Missing: {names}", listComma: ", ", part_introduction: "introduction", part_background: "background", part_methods: "methods", part_results: "results", part_conclusion: "conclusion",
   item_structure: "Introduction, background, methods, results and conclusion", item_question: "Research question stated",
   item_limitations: "Limitations stated", item_future: "Future work stated", item_chapters: "Chapters",
   item_sources_listed: "Cited sources are listed", item_doi: "Articles have a DOI",
@@ -53,7 +54,7 @@ const zh: Record<Key, string> = {
   toDark: "深色", toLight: "浅色", language: "English", noProject: "还没有论文", loading: "载入中",
   save: "保存", saved: "已保存", unsaved: "未保存", version: "第 {n} 版", editor: "{path} 正文",
   rewrite: "改写", newRewrite: "新改写", original: "原文", rewritten: "改写",
-  pasteHere: "粘贴改写后的段落", copyPrompt: "复制提示词", copied: "已复制", addRewrite: "加入",
+  pasteHere: "粘贴改写后的段落", copyPrompt: "复制提示词", copied: "已复制", addRewrite: "加入待审", putBack: "改回原值", repairing: "修正改写", exported: "已导出", otherFiles: "其他文件", issueCount: "{n} 个问题", fixCount: "{n} 个可修复", removes: "删去", discarded: "已放弃草稿", retry: "重试",
   instruction: "更短、更清楚", askModel: "用 {model} 改写", reviewModel: "用 {model} 审阅", close: "关闭",
   kept: "事实未变", confirm: "核对意思", blocked: "事实被改", accept: "接受",
   acceptChecked: "意思无误，接受", dismiss: "忽略", repair: "修正", aiMade: "内容由 AI 生成",
@@ -68,6 +69,7 @@ const zh: Record<Key, string> = {
   reason_import: "导入", reason_edit: "编辑", "reason_suggestion:author": "接受改写",
   "reason_suggestion:example": "接受改写", "reason_suggestion:model": "接受 AI 改写",
   "reason_suggestion:crossref": "补充 DOI", reason_fix: "修复", reason_restore: "恢复第 {n} 版",
+  missingParts: "缺少：{names}", listComma: "、", part_introduction: "引言", part_background: "背景", part_methods: "方法", part_results: "结果", part_conclusion: "结论",
   item_structure: "有引言、背景、方法、结果和结论", item_question: "写明研究问题",
   item_limitations: "写明局限", item_future: "写明后续工作", item_chapters: "章数",
   item_sources_listed: "引用都有对应文献", item_doi: "期刊论文都有 DOI",
@@ -111,6 +113,7 @@ export function translator(lang: Lang) {
       const key = `e_${code}` as Key;
       return key in dictionaries[lang] ? t(key) : t("e_unknown");
     },
+    missing: (names: string) => t("missingParts", { names: names.split(",").map((name) => t(`part_${name}` as Key)).join(t("listComma")) }),
     item: (item: Item) => t(`item_${item.id}` as Key),
     reason: (reason: string) => {
       const [name, detail] = reason.split(":");

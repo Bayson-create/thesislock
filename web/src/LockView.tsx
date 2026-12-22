@@ -12,12 +12,16 @@ export const VerdictChip = ({ verdict, tr }: { verdict: Verdict; tr: Translator 
   </span>
 );
 
-const Passage = ({ parts, side }: { parts: Segment[]; side: "del" | "ins" }) => {
+/** Short facts such as 0.3 °C stay on one line. */
+const whole = (text: string) => (text.length < 18 ? text.replaceAll(" ", "\u00a0") : text);
+
+export const Passage = ({ parts, side }: { parts: Segment[]; side: "del" | "ins" }) => {
   const Changed = side;
   return (
     <p className={`passage ${side}`}>
       {parts.map((part, i) => {
         const body = part.marks.includes("locked") ? <span className="fact">{part.text}</span> : part.text;
+        if (part.marks.includes("broken")) return <span key={i} className="wrong">{part.text}</span>;
         return part.marks.includes("changed") ? <Changed key={i}>{body}</Changed> : <span key={i}>{body}</span>;
       })}
     </p>
@@ -32,11 +36,11 @@ export function Collation({ lock, before, after, tr }: { lock: Lock; before: str
     <ol className="collation" aria-label={tr.t("facts")}>
       {pairs.map((pair, i) => (
         <li key={i} className={pair.state}>
-          <span className={pair.before ? "cell" : "cell gap"}>{pair.before ?? tr.t("addedFact")}</span>
+          <span className={pair.before ? "cell" : "cell gap"}>{pair.before === null ? tr.t("addedFact") : whole(pair.before)}</span>
           <span className="pin" {...(pair.state === "moved" && { role: "img", "aria-label": tr.t("moved") })}>
-            <Icon name={pair.state === "kept" ? "lock" : pair.state === "moved" ? "swap" : "cross"} size={14} />
+            <Icon name={pair.state === "kept" ? "lock" : pair.state === "moved" ? "swap" : "cross"} size={16} />
           </span>
-          <span className={pair.after ? "cell" : "cell gap"}>{pair.after ?? tr.t("missing")}</span>
+          <span className={pair.after ? "cell" : "cell gap"}>{pair.after === null ? tr.t("missing") : whole(pair.after)}</span>
         </li>
       ))}
     </ol>
@@ -69,5 +73,19 @@ export function LockView({ lock, before, after, tr }: { lock: Lock; before: stri
         </ul>
       )}
     </div>
+  );
+}
+
+/** What a closed card has to say: the facts or the meaning at stake. */
+export function Stakes({ lock, before, after, tr }: { lock: Lock; before: string; after: string; tr: Translator }) {
+  const facts = collate(before, after, lock.before, lock.after).filter((pair) => pair.state === "changed");
+  const rows = facts.length
+    ? facts.map((pair) => [pair.before ?? tr.t("nothing"), pair.after ?? tr.t("missing")])
+    : lock.risks.map((risk) => [tr.lock(risk.kind), risk.kind === "order" ? "" : `${tr.side(risk.before)} → ${tr.side(risk.after)}`]);
+  if (!rows.length) return null;
+  return (
+    <span className={`stakes ${lock.verdict}`}>
+      {rows.slice(0, 3).map(([one, two], i) => <span key={i}>{facts.length ? `${one} → ${two}` : [one, two].filter(Boolean).join(": ")}</span>)}
+    </span>
   );
 }

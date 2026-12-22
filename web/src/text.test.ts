@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Token } from "./api";
-import { collate, diff, marked, offsets, paragraphAt, segments, singleChange, words } from "./text";
+import { answerOnly, collate, diff, marked, offsets, paragraphAt, segments, singleChange, words } from "./text";
 
 const token = (text: string, raw: string, kind: Token["kind"] = "number"): Token => {
   const start = [...text.slice(0, text.indexOf(raw))].length;
@@ -41,12 +41,12 @@ describe("diff", () => {
 describe("collate", () => {
   it("keeps equal facts in one column", () => {
     const [a, b] = ["It took 5 ms.", "Only 5 ms passed."];
-    expect(collate(a, b, [token(a, "5 ms")], [token(b, "5 ms")])).toEqual([{ before: "5 ms", after: "5 ms", state: "kept" }]);
+    expect(collate(a, b, [token(a, "5 ms")], [token(b, "5 ms")])).toMatchObject([{ before: "5 ms", after: "5 ms", state: "kept" }]);
   });
   it("puts a changed fact opposite its rival", () => {
     const [a, b] = ["from 2.1 to 0.3 after 7", "from 2.1 to 0.2 after 7"];
     const pairs = collate(a, b, ["2.1", "0.3", "7"].map((v) => token(a, v)), ["2.1", "0.2", "7"].map((v) => token(b, v)));
-    expect(pairs[1]).toEqual({ before: "0.3", after: "0.2", state: "changed" });
+    expect(pairs[1]).toMatchObject({ before: "0.3", after: "0.2", state: "changed" });
     expect(pairs.map((p) => p.state)).toEqual(["kept", "changed", "kept"]);
   });
   it("shows missing, new and moved facts", () => {
@@ -57,8 +57,8 @@ describe("collate", () => {
       [token(b, "2"), token(b, "1"), token(b, "$x$", "formula")],
     );
     expect(pairs.map((p) => p.state).sort()).toEqual(["changed", "changed", "kept", "moved"]);
-    expect(pairs).toContainEqual({ before: "@k", after: null, state: "changed" });
-    expect(pairs).toContainEqual({ before: null, after: "$x$", state: "changed" });
+    expect(pairs).toContainEqual(expect.objectContaining({ before: "@k", after: null, state: "changed" }));
+    expect(pairs).toContainEqual(expect.objectContaining({ before: null, after: "$x$", state: "changed" }));
   });
 });
 
@@ -82,4 +82,18 @@ it("finds the paragraph at a position", () => {
 it.each([["abc", "abXc"], ["aaa", "aa"], ["", "x"], ["same", "same"]])("replaces %j by %j in one change", (a, b) => {
   const c = singleChange(a, b);
   expect(a.slice(0, c.from) + c.insert + a.slice(c.to)).toBe(b);
+});
+
+describe("answerOnly", () => {
+  it.each([
+    ["好的，改写如下：\n\n“泵运行了 36 小时。”", "泵运行了 36 小时。"],
+    ["Here is the revised passage:\n```\nIt ran for 36 h.\n```", "It ran for 36 h."],
+    ["It ran for 36 h.", "It ran for 36 h."],
+    ['"One" and "two"', '"One" and "two"'],
+  ])("takes the passage out of %j", (answer, passage) => {
+    expect(answerOnly(answer, "The pump ran for 36 h.")).toBe(passage);
+  });
+  it("keeps quotation marks that the original has", () => {
+    expect(answerOnly('"It ran."', '"It worked."')).toBe('"It ran."');
+  });
 });

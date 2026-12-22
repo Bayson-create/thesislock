@@ -202,7 +202,7 @@ def test_checklist_never_scores_what_it_cannot_judge():
     items = {i.id: i for i in rubric.assess(demo_files())}
     assert {items[i].status for i in rubric.NOT_JUDGED} == {"not_judged"}
     assert items["structure"].status == "pass"
-    assert items["sources_listed"].data == {"part": 6, "whole": 7}
+    assert items["sources_listed"].data == {"part": 6, "whole": 7, "path": "04-results.md"}
 
 
 def test_checklist_on_an_empty_project():

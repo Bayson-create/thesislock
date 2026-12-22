@@ -5,6 +5,7 @@ import type { Lock, Suggestion } from "./api";
 import { dictionaries, translator } from "./i18n";
 import { LockView } from "./LockView";
 import { RewriteList } from "./Rewrites";
+import { proseAt, putBack } from "./text";
 
 const before = "It took 5 ms.";
 const after = "It took 6 ms.";
@@ -20,7 +21,7 @@ const item = (lock: Lock, source: Suggestion["source"]): Suggestion =>
 const list = (s: Suggestion, lang: "en" | "zh" = "en") => {
   const nothing = () => undefined;
   return renderToStaticMarkup(
-    <RewriteList items={[s]} active="1" tr={translator(lang)} busy={false} onOpen={nothing} onAccept={nothing} onDismiss={nothing} onRepair={nothing} />,
+    <RewriteList items={[s]} active="1" tr={translator(lang)} busy={false} onOpen={nothing} onAccept={nothing} onDismiss={nothing} onRepair={nothing} onPutBack={nothing} onLocate={nothing} />,
   );
 };
 
@@ -39,12 +40,28 @@ describe("wording", () => {
   });
 });
 
+describe("choosing a passage", () => {
+  it("skips headings", () => {
+    const text = "# Results\n\nIt took 5 ms.\n";
+    expect(text.slice(...proseAt(text, 0)!)).toBe("It took 5 ms.");
+    expect(proseAt("# Only a heading", 0)).toEqual([0, 16]);
+  });
+});
+
 describe("rewrites", () => {
   it("offers no way to accept changed facts", () => {
     const html = list(item(blocked, "author"));
     expect(html).toContain("Facts changed");
     expect(html).toContain("Repair");
+    expect(html).not.toContain("Put facts back");
     expect(html).not.toContain("Accept");
+  });
+  it("puts changed facts back only when something else is left to accept", () => {
+    const after = "This took 6 ms.";
+    const lock = { ...blocked, after: [{ ...blocked.after[0]!, start: 10, end: 14 }] };
+    expect(list({ ...item(lock, "author"), replacement: after })).toContain("Put facts back");
+    expect(putBack(before, after, lock.before, lock.after)).toBe("This took 5 ms.");
+    expect(putBack(before, after, lock.before, [])).toBeNull();
   });
   it("asks for a check when the meaning may have changed", () => {
     expect(list(item({ ...blocked, verdict: "confirm" }, "author"))).toContain("Meaning is right, accept");
@@ -55,7 +72,7 @@ describe("rewrites", () => {
   });
   it("draws both values in one column", () => {
     const html = renderToStaticMarkup(<LockView lock={blocked} before={before} after={after} tr={translator("en")} />);
-    expect(html).toMatch(/<li class="changed"><span class="cell">5 ms<\/span>.*<span class="cell">6 ms<\/span><\/li>/);
+    expect(html).toMatch(/<li class="changed"><span class="cell">5\u00a0ms<\/span>.*<span class="cell">6\u00a0ms<\/span><\/li>/);
     expect(html).toContain("<b>tentative</b> → <b>none</b>");
   });
 });

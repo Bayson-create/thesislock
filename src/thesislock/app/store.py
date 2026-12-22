@@ -207,5 +207,11 @@ class Store:
             status, int(confirmed), now(), suggestion_id,
         )  # fmt: skip
 
+    def reopen_suggestion(self, suggestion_id: str) -> None:
+        self._run(
+            "UPDATE suggestions SET status = 'open', confirmed = 0, resolved_at = NULL, base_version = 0 WHERE id = ?",
+            suggestion_id,
+        )
+
     def move_suggestion(self, suggestion_id: str, start: int, base_version: int) -> None:
         self._run("UPDATE suggestions SET start = ?, base_version = ? WHERE id = ?", start, base_version, suggestion_id)

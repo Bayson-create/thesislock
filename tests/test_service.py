@@ -347,3 +347,22 @@ def test_chunks_lose_nothing():
     assert len(parts) > 3
     assert "".join("".join(parts).split()) == "".join(text.split())
     assert Service(Store(":memory:")).model is None
+
+
+def test_a_decision_can_be_taken_back(service, project):
+    original = "The pump ran for 36 hours [@oak]."
+    row = service.store.file(project, "main.md")
+    start = row["content"].index(original)
+    item = service.propose(
+        project, "main.md", start, start + len(original), original.replace("ran", "worked"), row["version"]
+    )
+    with pytest.raises(Conflict):
+        service.reopen(project, item["id"])
+    service.dismiss(project, item["id"])
+    service.reopen(project, item["id"])
+    saved = service.accept(project, item["id"])
+    restored = service.restore(project, "main.md", row["version"], saved["version"])
+    service.reopen(project, item["id"])
+    assert restored["content"] == row["content"]
+    assert [s["id"] for s in service.suggestions(project, "main.md")] == [item["id"]]
+    assert "worked for 36 hours" in service.accept(project, item["id"])["content"]

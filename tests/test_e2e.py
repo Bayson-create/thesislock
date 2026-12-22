@@ -74,9 +74,9 @@ def compose(page, sentence, replacement):
 def test_demo_shows_three_verdicts_and_never_accepts_changed_facts(page):
     for verdict in ("Facts kept", "Check meaning", "Facts changed"):
         assert page.get_by_role("button", name=re.compile(verdict)).count() >= 1
-    page.get_by_role("button", name=re.compile("Facts changed")).click()
+    # What was blocked is what opens first.
     card = page.locator(".card.open")
-    assert card.locator(".collation .changed .cell").all_inner_texts() == ["0.3 °C", "0.2 °C"]
+    assert card.locator(".collation .changed .cell").all_inner_texts() == ["0.3\u00a0°C", "0.2\u00a0°C"]
     assert card.get_by_role("button", name="Accept").count() == 0
     assert card.get_by_role("button", name="Repair").is_visible()
 
@@ -88,11 +88,12 @@ def test_rewrite_accept_undo_restore_export(page):
     page.locator(".composer .verdict.blocked").wait_for()
     page.get_by_role("textbox", name="Rewrite", exact=True).fill(original.replace("ran", "worked"))
     page.locator(".composer .verdict.kept").wait_for()
-    page.get_by_role("button", name="Add", exact=True).click()
+    page.get_by_role("button", name="Add to review", exact=True).click()
     page.get_by_role("button", name="Accept", exact=True).click()
     page.locator(".cm-content", has_text="worked for 36 hours").wait_for()
     page.get_by_role("button", name="Undo").click()
     page.locator(".cm-content", has_text="ran for 36 hours").wait_for()
+    page.get_by_role("button", name="Accept", exact=True).wait_for()
     page.get_by_role("tab", name="Versions").click()
     page.get_by_role("button", name=re.compile("Rewrite accepted")).click()
     page.get_by_role("button", name="Restore", exact=True).click()
@@ -182,4 +183,42 @@ def test_marks_follow_unsaved_edits(page):
     page.keyboard.press("Home")
     page.keyboard.type("Early words. ")
     page.get_by_role("button", name=re.compile("Check meaning")).click()
-    assert page.locator(".m-rewrite.active").all_inner_texts()[0].startswith("The data suggest")
+    assert page.locator(".m-rewrite.active:not(.m-sign)").all_inner_texts()[0].startswith("The data suggest")
+
+
+def test_nothing_is_lost_by_a_slip(page):
+    card = page.locator(".card.open")
+    card.get_by_role("button", name="Put facts back").click()
+    page.locator(".card.open .verdict.kept").wait_for()
+    card.get_by_role("button", name="Dismiss").click()
+    page.get_by_role("button", name="Undo").click()
+    page.locator(".card.open .verdict.kept").wait_for()
+    page.locator(".cm-line", has_text="# ").first.click()
+    page.get_by_role("button", name="Rewrite", exact=True).click()
+    field = page.get_by_role("textbox", name="Rewrite", exact=True)
+    field.fill("half a thought")
+    page.get_by_role("tab", name="Issues").click()
+    page.get_by_role("tab", name="Rewrites").click()
+    assert field.input_value() == "half a thought"
+    page.keyboard.press("Tab")
+    field.press("Escape")
+    page.get_by_role("button", name="Undo").click()
+    assert field.input_value() == "half a thought"
+
+
+def test_a_marked_sentence_opens_its_rewrite_on_a_phone(browser, server):
+    context = browser.new_context(locale="en-GB", viewport={"width": 412, "height": 917})
+    context.set_default_timeout(8000)
+    page = context.new_page()
+    page.goto(URL)
+    # The first match is the sign in front of the passage.
+    page.locator(".m-rewrite.blocked").first.click()
+    page.locator(".card.open .verdict.blocked").wait_for()
+    context.close()
+
+
+def test_an_open_checklist_item_leads_to_its_issue(page):
+    page.get_by_role("tab", name="Checklist").click()
+    page.get_by_role("button", name=re.compile("Cited sources are listed")).click()
+    page.locator(".rows .error", has_text="CIT").first.wait_for()
+    assert page.get_by_role("tab", name=re.compile("Issues")).get_attribute("aria-selected") == "true"

@@ -9,7 +9,7 @@ export interface Risk {
 }
 export interface Lock { verdict: Verdict; changes: Change[]; risks: Risk[]; before: Token[]; after: Token[] }
 export interface Project { id: string; name: string; created_at: string; files?: number }
-export interface FileInfo { path: string; version: number; errors: number; warnings: number; suggestions: number }
+export interface FileInfo { path: string; version: number; errors: number; warnings: number; issues: number; fixes: number; suggestions: number; blocked: number }
 export interface FileRow { path: string; content: string; version: number }
 export interface Finding {
   rule: string;
@@ -83,6 +83,7 @@ export const api = {
         call<Suggestion>("POST", `${base}/suggestions`, { path, start, end, replacement, base_version }),
       accept: (id: string, confirm: boolean) => call<FileRow>("POST", `${base}/suggestions/${q(id)}/accept`, { confirm }),
       dismiss: (id: string) => call<void>("POST", `${base}/suggestions/${q(id)}/dismiss`),
+      reopen: (id: string) => call<void>("POST", `${base}/suggestions/${q(id)}/reopen`),
       edit: (path: string, start: number, end: number, instruction: string, base_version: number) =>
         call<Suggestion>("POST", `${base}/edit`, { path, start, end, instruction, base_version }),
       review: (path: string) => call<{ added: number; dropped: number }>("POST", `${base}/review`, { path }),
