@@ -30,6 +30,8 @@ export interface Suggestion {
   start: number;
   end: number;
   lock: Lock;
+  /** Only of a handled rewrite: its passage has been changed since. */
+  lost?: boolean;
 }
 export interface Version { version: number; reason: string; created_at: string; size: number; excerpt: string }
 export interface Item { id: string; status: "pass" | "attention" | "not_judged"; data: Record<string, string | number> }
@@ -41,7 +43,7 @@ export class ApiError extends Error {
   }
 }
 
-async function call<T>(method: string, url: string, body?: unknown): Promise<T> {
+async function request(method: string, url: string, body?: unknown): Promise<Response> {
   const raw = body instanceof Blob;
   let response: Response;
   try {
@@ -57,7 +59,23 @@ async function call<T>(method: string, url: string, body?: unknown): Promise<T> 
     const data = (await response.json().catch(() => ({}))) as Record<string, unknown>;
     throw new ApiError(String(data.error ?? "unknown"), response.status, data);
   }
+  return response;
+}
+
+async function call<T>(method: string, url: string, body?: unknown): Promise<T> {
+  const response = await request(method, url, body);
   return (response.status === 204 ? undefined : await response.json()) as T;
+}
+
+/** Fetched first, so that a failure is reported and never announced as a success. */
+async function download(url: string): Promise<void> {
+  const response = await request("GET", url);
+  const name = /filename\*=UTF-8''([^;]+)/.exec(response.headers.get("Content-Disposition") ?? "")?.[1];
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(await response.blob());
+  link.download = decodeURIComponent(name ?? "thesis.zip");
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 60_000);
 }
 
 const q = encodeURIComponent;
@@ -69,7 +87,8 @@ export const api = {
   project: (id: string) => {
     const base = `/projects/${q(id)}`;
     return {
-      exportUrl: `/api${base}/export`,
+      id,
+      exportZip: () => download(`${base}/export`),
       overview: () => call<{ project: Project; files: FileInfo[] }>("GET", base),
       remove: () => call<void>("DELETE", base),
       file: (path: string) => call<FileRow>("GET", `${base}/file?path=${q(path)}`),

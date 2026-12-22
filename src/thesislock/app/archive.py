@@ -30,7 +30,7 @@ def clean_path(raw: str) -> str:
         or ".." in parts
         or any(ord(c) < 32 for c in path)
     ):
-        raise AppError("bad_path")
+        raise AppError("bad_path", path=path[:MAX_PATH])
     return str(PurePosixPath(*parts))
 
 

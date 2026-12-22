@@ -5,6 +5,7 @@ import re
 import subprocess
 import sys
 import time
+import zipfile
 
 import httpx
 import pytest
@@ -101,7 +102,7 @@ def test_rewrite_accept_undo_restore_export(page):
     page.get_by_role("button", name="Restore", exact=True).click()
     page.locator(".cm-content", has_text="worked for 36 hours").wait_for()
     with page.expect_download() as download:
-        page.get_by_role("link", name="Export").click()
+        page.get_by_role("button", name="Export").click()
     assert download.value.suggested_filename == "Flow.zip"
 
 
@@ -267,3 +268,24 @@ def test_a_draft_survives_a_reload_and_a_second_click(page):
     page.reload()
     field.wait_for()
     assert field.input_value() == "half a thought"
+
+
+def test_unsaved_words_are_in_the_export_and_survive_an_import(page, tmp_path):
+    page.locator(".cm-content").click()
+    page.keyboard.press("Control+Home")
+    page.keyboard.type("Zebrafish. ")
+    with page.expect_download() as download:
+        page.get_by_role("button", name="Export").click()
+    with zipfile.ZipFile(download.value.path()) as exported:
+        assert any(b"Zebrafish. " in exported.read(name) for name in exported.namelist())
+    page.locator(".cm-content").click()
+    page.keyboard.press("Control+Home")
+    page.keyboard.type("Quokka. ")
+    page.get_by_text("Quokka.").wait_for()
+    archive = tmp_path / "Other.zip"
+    archive.write_bytes(make_zip(FILES))
+    page.locator("input[type=file]").set_input_files(archive)
+    page.get_by_role("status").filter(has_text="Other").wait_for()
+    page.get_by_label("Thesis", exact=True).select_option(label="Moss Roofs")
+    page.get_by_role("button", name="04-results.md").click()
+    page.get_by_text("Quokka.").wait_for()

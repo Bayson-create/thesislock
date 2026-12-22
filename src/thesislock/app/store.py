@@ -172,13 +172,13 @@ class Store:
         self, project_id: str, path: str, *, original: str, replacement: str, start: int, base_version: int,
         source: str, note: str = "",
     ) -> Row:  # fmt: skip
-        """A newer proposal for the same passage replaces the older open one."""
+        """A newer proposal for the same passage replaces the older open one, which then has no `resolved_at`."""
         suggestion_id, stamp = uuid.uuid4().hex, now()
         with self.transaction():
             self._run(
-                "UPDATE suggestions SET status = 'stale', resolved_at = ? WHERE project_id = ? AND path = ?"
+                "UPDATE suggestions SET status = 'stale' WHERE project_id = ? AND path = ?"
                 " AND original = ? AND start = ? AND status = 'open'",
-                stamp, project_id, path, original, start,
+                project_id, path, original, start,
             )  # fmt: skip
             self._run(
                 "INSERT INTO suggestions (id, project_id, path, original, replacement, note, source, start,"

@@ -84,6 +84,7 @@ select {
 .files ul { flex: 1; }
 .files select { width: 100%; flex: none; }
 .files li button { width: 100%; padding: 0 12px; justify-content: flex-start; text-align: left; font-weight: 500; background: none; border-color: transparent; overflow-wrap: anywhere; }
+.files .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .files li button[aria-current] { font-weight: 650; background: var(--pencil-wash); }
 .count { display: inline-flex; align-items: center; gap: 3px; margin-left: 4px; font-size: 13px; font-weight: 650; color: var(--pencil); }
 .count.bad { color: var(--blocked); }
@@ -106,7 +107,7 @@ select {
 .cm-editor .cm-cursor { border-color: var(--pencil); }
 .cm-editor .cm-selectionBackground, .cm-editor.cm-focused .cm-selectionBackground, .cm-editor ::selection { background: var(--pencil-wash) !important; }
 .cm-editor .cm-panels { font-family: var(--ui); color: var(--ink); background: var(--paper); border-color: var(--line); }
-.m-fact, .fact { text-decoration: underline 1.5px var(--pencil); text-underline-offset: 0.26em; }
+.m-fact, .fact { text-decoration: underline dotted 2px var(--pencil); text-underline-offset: 0.26em; }
 .m-rewrite { background: var(--kept-wash); border-radius: 3px; }
 .m-rewrite.confirm { background: var(--confirm-wash); }
 .m-rewrite.blocked { background: var(--blocked-wash); }
@@ -114,8 +115,8 @@ select {
 .m-rewrite.active { box-shadow: inset 0 -2px var(--kept); }
 .m-rewrite.confirm.active { box-shadow: inset 0 -2px var(--confirm); }
 .m-rewrite.blocked.active { box-shadow: inset 0 -2px var(--blocked); }
-.m-sign { display: inline-block; width: 17px; margin: 0 4px 0 1px; vertical-align: -2px; line-height: 1; background: none !important; box-shadow: none !important; color: var(--kept); }
-.m-sign svg { display: block; width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.m-sign { position: relative; padding-left: 22px; background: none !important; box-shadow: none !important; color: var(--kept); }
+.m-sign svg { position: absolute; left: 1px; top: 50%; transform: translateY(-50%); width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
 .m-sign.confirm, .m-sign.warning { color: var(--confirm); }
 .m-sign.blocked, .m-sign.error { color: var(--blocked); }
 .m-sign.info { color: var(--pencil); }
@@ -128,7 +129,7 @@ select {
 .pointed { display: none; align-items: center; gap: 6px; padding: 8px 12px 8px 6px; border-top: 1px solid var(--line); font-size: 15px; }
 
 .review { grid-area: review; display: flex; flex-direction: column; min-width: 0; min-height: 0; }
-.tabs { display: flex; gap: 2px; padding: 4px 16px 8px; }
+.tabs { display: flex; gap: 2px; padding: 6px 16px 8px; }
 .tabs button { padding: 0 11px; background: none; border-color: transparent; color: var(--soft); }
 .tabs button[aria-selected="true"] { color: var(--ink); background: var(--sheet); border-color: var(--line); }
 .n { min-width: 22px; padding: 1px 6px; font-size: 13px; text-align: center; color: var(--pencil); font-weight: 650; }
@@ -190,7 +191,8 @@ ins { text-decoration: none; background: var(--new); border-radius: 3px; box-dec
 .quiet { margin: 10px 0; font-size: 14px; color: var(--faint); }
 
 .composer { display: grid; gap: 8px; padding: 8px 16px 0; margin-bottom: 12px; }
-.composer .verdict { margin: 4px 0 8px; }
+.composer .verdict { margin: 12px 0 8px; }
+.composer header .round { margin-right: -14px; }
 .composer header { display: flex; align-items: center; justify-content: space-between; }
 .composer h2 { font: 650 16px/1.3 var(--ui); }
 .composer > .quiet-button { justify-self: start; padding: 0 12px 0 0; color: var(--pencil); }
@@ -213,6 +215,9 @@ button.row:disabled { opacity: 1; }
 .rows li:last-child { border-radius: 0 0 12px 12px; }
 .rows li:only-child { border-radius: 12px; }
 .preview { display: block; margin-top: 2px; font: 400 15px/1.4 var(--prose); color: var(--soft); }
+.preview.tiny { font-size: 20px; line-height: 1.5; color: var(--ink); }
+.preview.tiny del { text-decoration: none; color: var(--blocked); background: var(--blocked-wash); border-radius: 3px; }
+.checklist .preview { font: 450 14px/1.4 var(--ui); }
 .elsewhere h3 { margin: 20px 0 8px; font: 650 15px/1.3 var(--ui); color: var(--soft); }
 .sign { display: grid; color: var(--pencil); }
 .warning .sign, .attention .sign { color: var(--confirm); }
@@ -242,12 +247,14 @@ dialog p { padding: 0 16px; font-size: 17px; overflow-wrap: anywhere; }
 dialog::backdrop { background: rgb(10 20 16 / 45%); }
 
 @media (max-width: 1180px) {
-  .app { grid-template-columns: 196px minmax(0, 1fr) 372px; }
-  .tabs { gap: 0; padding: 4px 10px 8px; }
+  .app { grid-template-columns: 212px minmax(0, 1fr) 372px; }
+  .tabs { gap: 0; padding: 6px 10px 8px; }
   .tabs button { gap: 4px; padding: 0 10px; }
   .tabs .n { min-width: 0; padding: 0; }
   .files li button { gap: 4px; padding: 0 8px; }
   .panel { padding-inline: 10px; }
+  .card footer { gap: 6px; padding-inline: 12px; }
+  .card footer > button { padding: 0 11px; }
   .bar { padding-left: 20px; }
   .cm-editor .cm-content { padding-inline: 20px; }
 }
@@ -266,7 +273,10 @@ dialog::backdrop { background: rgb(10 20 16 / 45%); }
   .tabs { overflow-x: auto; }
   .tabs button { flex: 1 0 auto; }
   .panel { padding-bottom: 88px; }
-  .locate { display: inline-flex; margin-left: auto; }
+  .locate { display: inline-flex; position: absolute; top: 2px; right: 2px; }
+  .card { position: relative; }
+  .card.open .card-head { padding-right: 124px; }
+  .card.open .lockview { padding-bottom: 12px; }
   .card.open footer { position: sticky; bottom: -88px; padding-block: 10px; background: var(--sheet); border-top: 1px solid var(--line); border-radius: 0 0 13px 13px; }
   .dock { grid-area: dock; display: flex; gap: 6px; padding: 8px 10px calc(8px + env(safe-area-inset-bottom)); background: var(--sheet); border-top: 1px solid var(--line); }
   .dock button { flex: 1 1 auto; padding: 0 10px; white-space: nowrap; background: none; border-color: transparent; color: var(--soft); }
@@ -275,10 +285,9 @@ dialog::backdrop { background: rgb(10 20 16 / 45%); }
 }
 @media (max-width: 380px) {
   .dock .icon, .top h1 .icon, .savestate:not(.dirty) { display: none; }
-  .tabs button { padding: 0 8px; }
+  .tabs button { padding: 0 6px; }
   .tabs .n { display: none; }
   .card.open footer { position: static; }
-  .card.open footer .locate { margin-left: 0; }
 }
 @media (prefers-reduced-motion: no-preference) {
   .card.open .collation .pin::before { animation: pin 0.28s ease-out; transform-origin: top; }

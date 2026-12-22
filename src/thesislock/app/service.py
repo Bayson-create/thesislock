@@ -177,16 +177,19 @@ class Service:
             return saved
 
     def closed(self, project_id: str, path: str) -> list[dict[str, Any]]:
-        """Accepted and dismissed rewrites that can still be taken back, the latest first."""
+        """Rewrites that are no longer open, the latest first. `lost` ones have no place in the text at present."""
         text = self.store.file(project_id, path)["content"]
-        rows = [r for status in ("accepted", "dismissed") for r in self.store.suggestions(project_id, path, status)]
+        rows = [r for s in ("accepted", "dismissed", "stale") for r in self.store.suggestions(project_id, path, s)]
+        # A rewrite that a newer one for the same passage replaced is not worth a line of its own.
+        rows = [r for r in rows if r["resolved_at"]]
         views = []
         for row in sorted(rows, key=lambda r: str(r["resolved_at"]), reverse=True)[:MAX_CLOSED]:
             try:
                 locate(text, row["replacement" if row["status"] == "accepted" else "original"])
+                lost = False
             except AnchorError:
-                continue
-            views.append(self._view(row))
+                lost = True
+            views.append({**self._view(row), "lost": lost})
         return views
 
     def withdraw(self, project_id: str, suggestion_id: str) -> Row:
@@ -203,6 +206,11 @@ class Service:
                 saved = self.store.save(project_id, row["path"], text, current["version"], "withdraw")
                 self._shift(project_id, row["path"], current["version"], saved["version"], anchor, row["original"])
                 current = saved
+            else:
+                try:
+                    locate(current["content"], row["original"])
+                except AnchorError as error:
+                    raise Conflict("anchor_" + error.reason) from error
             self.reopen(project_id, suggestion_id)
             return current
 
@@ -239,7 +247,7 @@ class Service:
     def reopen(self, project_id: str, suggestion_id: str) -> None:
         """Take back an accept or a dismissal. The passage is searched again, so older offsets do no harm."""
         with self.store.transaction():
-            if self.store.suggestion(project_id, suggestion_id)["status"] not in ("accepted", "dismissed"):
+            if self.store.suggestion(project_id, suggestion_id)["status"] == "open":
                 raise Conflict("suggestion_closed")
             self.store.reopen_suggestion(suggestion_id)
 

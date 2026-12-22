@@ -168,9 +168,9 @@ export function Closed({ items, tr, busy, onTakeBack }: { items: Suggestion[]; t
         {items.map((item) => (
           <li key={item.id}>
             <div className="row">
-              <span className="grow"><span className="status">{t(item.status === "accepted" ? "accepted" : "dismissed")}</span><span className="snippet">{item.replacement}</span></span>
+              <span className="grow"><span className="status">{[item.status !== "stale" && t(item.status === "accepted" ? "accepted" : "dismissed"), item.lost && t("textChanged")].filter(Boolean).join(" · ") || t("textChanged")}</span><span className="snippet">{item.replacement}</span></span>
             </div>
-            <button disabled={busy} onClick={() => onTakeBack(item)}>{t("takeBack")}</button>
+            {!item.lost && <button disabled={busy} onClick={() => onTakeBack(item)}>{t("takeBack")}</button>}
           </li>
         ))}
       </ul>

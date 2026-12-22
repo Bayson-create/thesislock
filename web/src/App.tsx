@@ -115,7 +115,7 @@ export function App() {
   const report = useCallback((error: unknown) => {
     const failure = error instanceof ApiError ? error : new ApiError("unknown", 0);
     setToast({
-      text: tr.failure(failure.code),
+      text: tr.failure(failure.code, failure.data.path),
       bad: true,
       ...(failure.code === "version_conflict" && { conflict: Number(failure.data.version) }),
     });
@@ -342,6 +342,7 @@ export function App() {
 
   const importZip = (zip: File) =>
     act(async () => {
+      if (file) await saved();
       const project = await api.importZip(zip.name.replace(/\.zip$/i, ""), zip);
       await loadState(project.id);
       setToast({ text: t("imported", { name: project.name }) });
@@ -418,7 +419,11 @@ export function App() {
       <nav className="files" aria-label={t("files")}>
         {state && state.projects.length > 0 && (
           <select aria-label={t("project")} value={projectId} disabled={busy}
-            onChange={(e) => act(async () => { if (file) await saved(); await openProject(e.target.value); })}>
+            onChange={(e) => {
+              // Read now: React sets the list back to the old thesis before the save is done.
+              const id = e.target.value;
+              void act(async () => { if (file) await saved(); await openProject(id); });
+            }}>
             {state.projects.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
           </select>
         )}
@@ -426,7 +431,7 @@ export function App() {
           {files.map((f) => (
             <li key={f.path}>
               <button aria-current={f.path === file?.path || undefined} disabled={busy} onClick={() => switchFile(f.path)}>
-                <span className="grow">{f.path}</span>
+                <span className="grow name" title={f.path}>{f.path}</span>
                 {f.blocked > 0 && <span className="count bad" aria-label={`${t("blocked")} ${f.blocked}`} title={t("blocked")}><Icon name="broken" size={14} />{f.blocked}</span>}
                 {f.suggestions > f.blocked && <span className="count" aria-label={`${t("rewrites")} ${f.suggestions - f.blocked}`} title={t("rewrites")}><Icon name="pen" size={14} />{f.suggestions - f.blocked}</span>}
               </button>
@@ -439,7 +444,11 @@ export function App() {
           <button disabled={busy} onClick={() => upload.current?.click()}><Icon name="up" />{t(doing === "import" ? "working" : "importZip")}</button>
           {project && (
             <>
-              <a className="button" href={client.exportUrl} download onClick={() => setToast({ text: t("exported") })}><Icon name="down" />{t("exportZip")}</a>
+              <button disabled={busy} onClick={() => act(async () => {
+                if (file) await refresh(projectId, (await saved()).path);
+                await client.exportZip();
+                setToast({ text: t("exported") });
+              }, "export")}><Icon name="down" />{t(doing === "export" ? "working" : "exportZip")}</button>
               <button className="quiet-button" disabled={busy} onClick={() => setRemoving(true)}><Icon name="trash" />{t("remove")}</button>
             </>
           )}
@@ -465,14 +474,13 @@ export function App() {
               onChange={(text) => setDirty(text !== file.content)} onSave={save} onPoint={point} />
             {target && (
               <div className="pointed">
-                <button className="round" aria-label={t("review")} onClick={() => setPane("review")}><Icon name="review" /></button>
                 <span className="grow"><VerdictChip verdict={target.lock.verdict} tr={tr} /></span>
                 <button onClick={() => setPane("review")}>{t("review")}</button>
               </div>
             )}
             {issue && tab === "issues" && (
               <div className="pointed">
-                <button className="round" aria-label={t("review")} onClick={() => setPane("review")}><Icon name="review" /></button>
+                <button className={`round ${issue.severity}`} aria-label={t("review")} onClick={() => setPane("review")}><span className="sign"><Icon name={ISSUE_SIGN[issue.severity]} /></span></button>
                 <span className="grow">{tr.rule(issue)}</span>
                 {issue.fix !== null && <button disabled={busy} onClick={() => fix(issue)}>{t("fix")}</button>}
               </div>

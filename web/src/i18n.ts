@@ -15,7 +15,7 @@ const en = {
   noRewrites: "No open rewrites", noIssues: "No issues", noFacts: "No numbers, citations or formulas",
   facts: "Locked facts", missing: "missing", addedFact: "new", nothing: "none", moved: "moved",
   fix: "Fix", findDois: "Look up DOIs at Crossref", undo: "Undo", done: "Done", restored: "Version {n} restored",
-  accepted: "Rewrite accepted", fixed: "Fixed", dismissed: "Dismissed",
+  accepted: "Rewrite accepted", fixed: "Fixed", dismissed: "Dismissed", textChanged: "Text changed since", wordsAdded: "added {text}", wordsRemoved: "removed {text}",
   imported: "{name} imported", reviewDone: "{added} rewrites added, {dropped} dropped",
   doiDone: "{added} of {checked} DOIs found", doiPartial: "{added} of {checked} DOIs found, {failed} requests failed", restore: "Restore", current: "Current", noChange: "No difference",
   error: "Error", warning: "Warning", info: "Hint", pass: "Met", attention: "Not met", not_judged: "Not judged",
@@ -62,7 +62,7 @@ const zh: Record<Key, string> = {
   noRewrites: "没有待处理的改写", noIssues: "没有问题", noFacts: "没有数字、引用或公式",
   facts: "锁定的事实", missing: "丢失", addedFact: "新增", nothing: "无", moved: "换位",
   fix: "修复", findDois: "到 Crossref 查 DOI", undo: "撤销", done: "完成", restored: "已恢复第 {n} 版",
-  accepted: "已接受改写", fixed: "已修复", dismissed: "已忽略",
+  accepted: "已接受改写", fixed: "已修复", dismissed: "已忽略", textChanged: "原文后来改过", wordsAdded: "增加了 {text}", wordsRemoved: "删去了 {text}",
   imported: "已导入 {name}", reviewDone: "新增 {added} 条改写，丢弃 {dropped} 条",
   doiDone: "查到 {added} / {checked} 个 DOI", doiPartial: "查到 {added} / {checked} 个 DOI，{failed} 次请求失败", restore: "恢复", current: "当前", noChange: "没有差异",
   error: "错误", warning: "警告", info: "提示", pass: "满足", attention: "未满足", not_judged: "未判断",
@@ -111,9 +111,16 @@ export function translator(lang: Lang) {
     lock: (word: Risk["kind"] | Change["kind"]) => upper(messages.lock[lang][word as LockWord]),
     side: (values: string[]) =>
       values.map((v) => (messages.groups[lang] as Record<string, string>)[v] ?? v).join(", ") || t("nothing"),
-    failure: (code: string) => {
+    /** One-sided changes are named as such: "added", not "none → x". */
+    risk({ before, after }: { before: string[]; after: string[] }): string {
+      if (!before.length) return t("wordsAdded", { text: this.side(after) });
+      if (!after.length) return t("wordsRemoved", { text: this.side(before) });
+      return `${this.side(before)} → ${this.side(after)}`;
+    },
+    failure: (code: string, path?: unknown) => {
       const key = `e_${code}` as Key;
-      return key in dictionaries[lang] ? t(key) : t("e_unknown");
+      const text = key in dictionaries[lang] ? t(key) : t("e_unknown");
+      return typeof path === "string" && path ? `${text} · ${path}` : text;
     },
     missing: (names: string) => t("missingParts", { names: names.split(",").map((name) => t(`part_${name}` as Key)).join(t("listComma")) }),
     item: (item: Item) => t(`item_${item.id}` as Key),

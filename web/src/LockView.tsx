@@ -64,7 +64,7 @@ export function LockView({ lock, before, after, tr }: { lock: Lock; before: stri
                 {risk.kind !== "order" && (
                   <>
                     {": "}
-                    <b>{tr.side(risk.before)}</b> → <b>{tr.side(risk.after)}</b>
+                    <b>{tr.risk(risk)}</b>
                   </>
                 )}
               </span>
@@ -81,7 +81,7 @@ export function Stakes({ lock, before, after, tr }: { lock: Lock; before: string
   const facts = collate(before, after, lock.before, lock.after).filter((pair) => pair.state === "changed");
   const rows = facts.length
     ? facts.map((pair) => [pair.before ?? tr.t("nothing"), pair.after ?? tr.t("missing")])
-    : lock.risks.map((risk) => [tr.lock(risk.kind), risk.kind === "order" ? "" : `${tr.side(risk.before)} → ${tr.side(risk.after)}`]);
+    : lock.risks.map((risk) => [tr.lock(risk.kind), risk.kind === "order" ? "" : tr.risk(risk)]);
   if (!rows.length) return null;
   return (
     <span className={`stakes ${lock.verdict}`}>

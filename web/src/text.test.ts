@@ -93,6 +93,11 @@ describe("answerOnly", () => {
     ['Sure! Here is a version:\n\n"It ran for 36 h."\n\nLet me know if you want it shorter.', "It ran for 36 h."],
     ["改写：\n泵运行了 36 小时。\n\n如果需要更正式的版本，请告诉我。", "泵运行了 36 小时。"],
     ["Let me know.", "Let me know."],
+    ["Absolutely! Here's a clearer version:\n\nIt ran for 36 h.", "It ran for 36 h."],
+    ["当然可以！\n\n泵运行了 36 小时。", "泵运行了 36 小时。"],
+    ["改写如下：泵运行了 36 小时。", "泵运行了 36 小时。"],
+    ["泵运行了 36 小时。\n以上结果表明泵是可靠的。", "泵运行了 36 小时。\n以上结果表明泵是可靠的。"],
+    ["泵运行了 36 小时。\n如果温度升高，流量会下降。", "泵运行了 36 小时。\n如果温度升高，流量会下降。"],
     ["The revised model has two parts: a pump and a valve.", "The revised model has two parts: a pump and a valve."],
     ['"One" and "two"', '"One" and "two"'],
   ])("takes the passage out of %j", (answer, passage) => {

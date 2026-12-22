@@ -37,7 +37,8 @@ class Sign extends WidgetType {
     const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
     path.setAttribute("d", PATHS[this.name]);
     svg.append(path);
-    box.append(svg);
+    // The joiner keeps the sign on the same line as the first word it stands for.
+    box.append(svg, "\u2060");
     return box;
   }
 }

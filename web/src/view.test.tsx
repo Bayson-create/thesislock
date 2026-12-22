@@ -73,6 +73,6 @@ describe("rewrites", () => {
   it("draws both values in one column", () => {
     const html = renderToStaticMarkup(<LockView lock={blocked} before={before} after={after} tr={translator("en")} />);
     expect(html).toMatch(/<li class="changed"><span class="cell">5\u00a0ms<\/span>.*<span class="cell">6\u00a0ms<\/span><\/li>/);
-    expect(html).toContain("<b>tentative</b> → <b>none</b>");
+    expect(html).toContain("<b>removed tentative</b>");
   });
 });

@@ -38,7 +38,7 @@ export function Issues({ items, files, content, active, tr, busy, onShow, onFix,
               <span className="grow">
                 {tr.rule(f)}
                 {f.fix !== null && (
-                  <span className="preview">
+                  <span className={`preview${/^[^\p{L}\p{N}]{1,2}$/u.test(old!) ? " tiny" : ""}`}>
                     {fixed ? <><del>{old}</del>{" → "}<ins>{fixed}</ins></> : <>{t("removes")} <del>{old}</del></>}
                   </span>
                 )}
@@ -167,7 +167,7 @@ function LineDiff({ before, after, names: [now, then], tr }: { before: string; a
 export function Versions({ client, path, version, content, tr, busy, onRestore }: {
   client: ProjectApi; path: string; version: number; content: string; tr: Translator; busy: boolean; onRestore(n: number): void;
 }) {
-  const { rows: items, failed, retry } = useRows<Version>(() => client.versions(path), `${client.exportUrl}${path}${version}`);
+  const { rows: items, failed, retry } = useRows<Version>(() => client.versions(path), `${client.id}${path}${version}`);
   const [open, setOpen] = useState<{ n: number; content: string } | null>(null);
   useEffect(() => setOpen(null), [client, path, version]);
   if (failed !== null || !items) return <Waiting failed={failed} retry={retry} tr={tr} />;
