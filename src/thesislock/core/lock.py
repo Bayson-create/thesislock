@@ -83,6 +83,7 @@ _REF = re.compile(r"\\(?P<cmd>[a-zA-Z]*ref|label|input|include|bibliography)\*?\
 _FIGURE = re.compile(r"!\[[^\]]*\]\((?P<md>[^)\s]+)[^)]*\)|\\includegraphics(?:\[[^\]]*\])?\{(?P<tex>[^}]*)\}")
 _SIUNITX = re.compile(r"\\(?:SI|qty)(?:\[[^\]]*\])?\{([^}]*)\}\{([^}]*)\}|\\num(?:\[[^\]]*\])?\{([^}]*)\}")
 _DATE = re.compile(r"(?<!\d)\d{4}-\d{2}-\d{2}(?!\d)")
+_TIME = re.compile(r"(?<![\d:])\d{1,2}:\d{2}(?::\d{2})?(?![\d:])")
 _LIST_MARKER = re.compile(r"(?m)^(\s*)\d+([.)])(?=\s)")
 
 # fmt: off
@@ -270,6 +271,7 @@ def protected_tokens(text: str) -> list[Token]:
     scan.take(_CITE_AUTHOR, lambda m: [("citation", f"{m['n1'] or m['n2']} {m['y1'] or m['y2']}")])
     scan.text = _SIUNITX.sub(lambda m: (f"{m[1]} {m[2]}" if m[1] else m[3]).ljust(len(m[0])), scan.text)
     scan.take(_DATE, lambda m: [("number", m.group(0))])
+    scan.take(_TIME, lambda m: [("number", m.group(0))])
     scan.take(_NUMBER, _number)
     scan.take(_NUMBER_CJK, _number)
     scan.take(_WORDS, _word_number)
@@ -320,15 +322,17 @@ _BOUND = _groups(
 )
 _DIRECTION = _groups(
     up=r"\b(?:increas\w+|rises?|rose|risen|rising|grows?|grew|growth|higher|climb\w*|gain(?:s|ed)?)\b"
-    r"|增加|提高|上升|升高|增长|增大",
+    r"|增加|提高|上升|升高|增长|增大|增至|升至|增多",
     down=r"\b(?:decreas\w+|reduc\w+|drop(?:s|ped)?|declin\w+|lower(?:s|ed)?|fell|falls?|shrank|shrinks?)\b"
-    r"|减少|降低|下降|减小",
+    r"|减少|降低|下降|减小|降至|减至|缩短",
     better=r"\b(?:improv\w+|better|outperform\w*|robust|faster|superior)\b|改善|优于|更好|稳健",
     worse=r"\b(?:worsen\w*|worse|degrad\w+|underperform\w*|sensitive|slower|inferior|deteriorat\w+)\b"
     r"|恶化|劣于|更差|敏感",
 )
 _NAMED = re.compile(r"\b(?=\w*[A-Z]\w*[A-Z]|\w*[A-Z]\w*\d)[A-Za-z][A-Za-z0-9]*\b")
-_LABELLED = re.compile(r"\b(?:[Gg]roup|[Mm]odel|[Mm]ethod|[Vv]ariant|[Ss]ite|[Cc]lass|[Pp]hase|[Aa]ppendix)\s+([A-Z])\b")
+_LABELLED = re.compile(
+    r"\b(?:[Gg]roup|[Mm]odel|[Mm]ethod|[Vv]ariant|[Ss]ite|[Cc]lass|[Pp]hase|[Aa]ppendix)\s+([A-Z])\b"
+)
 _PROPER = re.compile(r"(?<=[a-z,;:]\s)[A-Z][a-z]{2,}\b")
 
 
@@ -348,9 +352,7 @@ def _words(text: str) -> set[str]:
 
 def _prefix_flips(source: set[str], target: set[str]) -> list[str]:
     """Words of `target` that negate a word which `source` used without the prefix."""
-    return sorted(
-        w for w in target - source if (m := _NEGATIVE_PREFIX.match(w)) and w[m.end() :] in source - target
-    )
+    return sorted(w for w in target - source if (m := _NEGATIVE_PREFIX.match(w)) and w[m.end() :] in source - target)
 
 
 def _prose(text: str) -> str:

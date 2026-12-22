@@ -1,0 +1,22 @@
+[
+  {
+    "path": "04-results.md",
+    "original": "Between 14:00 and 17:00, the rooms below moss were on average 1.8 °C cooler than the rooms below bare felt (95% CI 1.3 to 2.3 °C, n = 87 days).",
+    "replacement": "From 14:00 to 17:00, the rooms below moss averaged 1.8 °C less than those below bare felt (95% CI 1.3 to 2.3 °C, n = 87 days)."
+  },
+  {
+    "path": "04-results.md",
+    "original": "The data suggest that the effect depends on how much water the moss still holds [@tamsin2020].",
+    "replacement": "The data prove that the effect depends on how much water the moss still holds [@tamsin2020]."
+  },
+  {
+    "path": "04-results.md",
+    "original": "The effect decreased from 2.1 °C on wet days to 0.3 °C after 7 days without rain.",
+    "replacement": "Without rain, the effect decreased from 2.1 °C on wet days to 0.2 °C after 7 days."
+  },
+  {
+    "path": "04-results.md",
+    "original": "阅览室的平均停留时间从 48 分钟增加到 55 分钟。",
+    "replacement": "阅览室的平均停留时间由 48 分钟增至 55 分钟。"
+  }
+]

@@ -43,9 +43,10 @@ src = ["src", "tests"]
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B", "S", "SIM", "RUF", "PL"]
-ignore = ["RUF001", "RUF002", "RUF003", "PLR2004", "PLR0911", "PLR0912", "PLR0913", "PLR0915"]
+ignore = ["RUF001", "RUF002", "RUF003", "PLR2004", "PLR0911", "PLR0912", "PLR0913", "PLR0915", "PLR0917"]
 
 [tool.ruff.lint.per-file-ignores]
+"src/thesislock/cli.py" = ["PLC0415"] # the server stack loads only for `serve`
 "tests/*" = ["S", "PL"]
 "evals/*" = ["S", "PL"]
 
