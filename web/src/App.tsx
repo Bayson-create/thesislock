@@ -117,29 +117,33 @@ export function App() {
     }
   };
 
-  const refresh = async (id: string, path: string) => {
+  const load = (id: string, path: string) => {
     const project = api.project(id);
-    const [overview, check, open] = await Promise.all([project.overview(), project.findings(path), project.suggestions(path)]);
-    if (current.current !== `${id}/${path}`) return open;
+    return Promise.all([project.overview(), project.findings(path), project.suggestions(path)]);
+  };
+  const apply = ([overview, check, open]: Awaited<ReturnType<typeof load>>) => {
     setFiles(overview.files);
     setFindings(check.findings);
     setIssue(null);
     setLocks(check.locks);
     setSuggestions(open);
     setActive((id_) => (open.some((s) => s.id === id_) ? id_ : ((open.find((s) => s.lock.verdict === "blocked") ?? open[0])?.id ?? null)));
-    return open;
   };
 
+  const refresh = async (id: string, path: string) => {
+    const loaded = await load(id, path);
+    if (current.current === `${id}/${path}`) apply(loaded);
+    return loaded[2];
+  };
+
+  /** The text and what was found in it appear together, never "no issues" first. */
   const openFile = async (id: string, path: string) => {
-    const row = await api.project(id).file(path);
+    const [row, loaded] = await Promise.all([api.project(id).file(path), load(id, path)]);
     current.current = `${id}/${path}`;
     setFile(row);
     setDirty(false);
     setDraft(drafts.current.get(current.current) ?? null);
-    setSuggestions([]);
-    setFindings([]);
-    setLocks([]);
-    await refresh(id, path);
+    apply(loaded);
   };
 
   const openProject = async (id: string) => {
@@ -372,7 +376,6 @@ export function App() {
                 <span className="grow">{f.path}</span>
                 {f.blocked > 0 && <span className="count bad" aria-label={`${t("blocked")} ${f.blocked}`} title={t("blocked")}><Icon name="broken" size={14} />{f.blocked}</span>}
                 {f.suggestions > f.blocked && <span className="count" aria-label={`${t("rewrites")} ${f.suggestions - f.blocked}`} title={t("rewrites")}><Icon name="pen" size={14} />{f.suggestions - f.blocked}</span>}
-                {f.errors > 0 && <span className="count bad" aria-label={`${t("error")} ${f.errors}`} title={t("error")}><Icon name="stop" size={14} />{f.errors}</span>}
               </button>
             </li>
           ))}

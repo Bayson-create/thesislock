@@ -206,7 +206,7 @@ button.row:disabled { opacity: 1; }
 .error .sign { color: var(--blocked); }
 .pass .sign { color: var(--kept); }
 .not_judged .sign { color: var(--faint); }
-code { font: 500 13px/1 var(--ui); color: var(--faint); }
+code { font: 500 13px/1 var(--ui); color: var(--soft); }
 .checklist .row { font-size: 15px; }
 .status { font-size: 14px; color: var(--soft); white-space: nowrap; }
 .number { min-width: 24px; font-variant-numeric: tabular-nums; color: var(--pencil); }

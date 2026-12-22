@@ -7,6 +7,13 @@ import { diff, marked, offsets } from "./text";
 
 const SEVERITY: Record<Finding["severity"], IconName> = { error: "stop", warning: "warn", info: "dash" };
 
+/** What a fix changes, without the neighbouring letter that the filler rule takes along. */
+function preview(f: Finding, content: string, at: ReturnType<typeof offsets>): [string, string] {
+  const old = content.slice(at.toUnits(f.start), at.toUnits(f.end));
+  const extra = f.rule === "STY002" ? Math.max(0, old.length - String(f.data.text).length) : 0;
+  return [old.slice(0, old.length - extra), f.fix!.slice(0, f.fix!.length - extra)];
+}
+
 interface IssuesProps {
   items: Finding[]; files: FileInfo[]; content: string; active: Finding | null; tr: Translator; busy: boolean;
   onShow(f: Finding): void; onFix(f: Finding): void; onFile(path: string): void;
@@ -20,7 +27,9 @@ export function Issues({ items, files, content, active, tr, busy, onShow, onFix,
     <>
       {!items.length && <p className="empty">{t("noIssues")}</p>}
       <ul className="rows" hidden={!items.length}>
-        {items.map((f) => (
+        {items.map((f) => {
+          const [old, fixed] = f.fix === null ? [] : preview(f, content, at);
+          return (
           <li key={`${f.rule}-${f.start}-${f.end}`} className={f.severity}>
             <button className="row" aria-current={f === active || undefined} onClick={() => onShow(f)}>
               <span className="sign" role="img" aria-label={t(f.severity)} title={t(f.severity)}>
@@ -30,7 +39,7 @@ export function Issues({ items, files, content, active, tr, busy, onShow, onFix,
                 {tr.rule(f)}
                 {f.fix !== null && (
                   <span className="preview">
-                    <del>{content.slice(at.toUnits(f.start), at.toUnits(f.end))}</del>{" → "}<ins>{f.fix || t("removes")}</ins>
+                    <del>{old}</del>{" → "}<ins>{fixed || t("removes")}</ins>
                   </span>
                 )}
               </span>
@@ -38,7 +47,8 @@ export function Issues({ items, files, content, active, tr, busy, onShow, onFix,
             </button>
             {f.fix !== null && <button disabled={busy} onClick={() => onFix(f)}>{t("fix")}</button>}
           </li>
-        ))}
+          );
+        })}
       </ul>
       {others.length > 0 && (
         <section className="elsewhere">
