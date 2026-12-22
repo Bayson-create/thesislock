@@ -136,13 +136,13 @@ export function RewriteList({ items, active, tr, busy, onOpen, onAccept, onDismi
                   {verdict === "blocked" ? (
                     <>
                       {right !== null && (
-                        <button className="primary" disabled={busy} onClick={() => onPutBack(item, right)}><Icon name="lock" />{t("putBack")}</button>
+                        <button className="primary" disabled={busy} onClick={() => onPutBack(item, right)}>{t("putBack")}</button>
                       )}
-                      <button className={right === null ? "primary" : undefined} disabled={busy} onClick={() => onRepair(item)}><Icon name="pen" />{t("repair")}</button>
+                      <button className={right === null ? "primary" : undefined} disabled={busy} onClick={() => onRepair(item)}>{t("repair")}</button>
                     </>
                   ) : (
                     <button className="primary" disabled={busy} onClick={() => onAccept(item)}>
-                      <Icon name="check" />{t(verdict === "confirm" ? "acceptChecked" : "accept")}
+                      {t(verdict === "confirm" ? "acceptChecked" : "accept")}
                     </button>
                   )}
                   <button disabled={busy} onClick={() => onDismiss(item)}>{t("dismiss")}</button>
