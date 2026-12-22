@@ -63,7 +63,7 @@ Three quarters of the changes, not all of them. Measured on labelled sentence pa
 
 Trust the first row. On its author's own sentences the first version caught 38 of 39; on a stranger's, 37 of 50. All pairs were written by AI models, so real edits may differ.
 
-What it misses are changes that need understanding: who did what to whom, a plausible but wrong synonym, a condition that quietly disappears. **"Facts kept" means "nothing recognisable changed". Read the sentence before you accept it.**
+What it misses are changes that need understanding: who did what to whom, a plausible but wrong synonym, a condition that quietly disappears, “after 7 days” turned into “within 7 days”. **"Facts kept" means "nothing recognisable changed". Read the sentence before you accept it.**
 
 ## What it does not do
 
