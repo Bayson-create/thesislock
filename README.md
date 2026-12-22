@@ -57,8 +57,8 @@ Three quarters of the changes, not all of them. Measured on labelled sentence pa
 
 | Set | Changes caught | Harmless edits flagged |
 |---|---|---|
-| **Blind** (independent writer, measured once, never tuned on) | **38 of 50 (76%)** | **13 of 50 (26%)**, 4 of them blocked |
-| Independent (two other writers, later used for tuning) | 100 of 100 | 12 of 100, none blocked |
+| **Blind** (written by a separate AI model session, measured once, never tuned on) | **38 of 50 (76%)** | **13 of 50 (26%)**, 4 of them blocked |
+| Independent (two other AI sessions, later used for tuning) | 100 of 100 | 12 of 100, none blocked |
 | Development and held out (by the author) | 68 of 69 | 0 of 36 |
 
 Trust the first row. On its author's own sentences the first version caught 38 of 39; on a stranger's, 37 of 50. All pairs were written by AI models, so real edits may differ.
