@@ -253,8 +253,8 @@ dialog::backdrop { background: rgb(10 20 16 / 45%); }
   .tabs .n { min-width: 0; padding: 0; }
   .files li button { gap: 4px; padding: 0 8px; }
   .panel { padding-inline: 10px; }
-  .card footer { gap: 6px; padding-inline: 12px; }
-  .card footer > button { padding: 0 11px; }
+  .card footer { gap: 5px; padding-inline: 11px; }
+  .card footer > button { padding: 0 10px; }
   .bar { padding-left: 20px; }
   .cm-editor .cm-content { padding-inline: 20px; }
 }

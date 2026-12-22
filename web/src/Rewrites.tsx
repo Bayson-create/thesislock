@@ -130,6 +130,7 @@ export function RewriteList({ items, active, tr, busy, onOpen, onAccept, onDismi
             </button>
             {open && (
               <>
+                <button className="quiet-button locate" onClick={() => onLocate(item)}>{t("inText")}</button>
                 <LockView lock={item.lock} before={item.original} after={item.replacement} tr={tr} />
                 {item.note && <p className="remark">{item.note}</p>}
                 <footer>
@@ -146,7 +147,6 @@ export function RewriteList({ items, active, tr, busy, onOpen, onAccept, onDismi
                     </button>
                   )}
                   <button disabled={busy} onClick={() => onDismiss(item)}>{t("dismiss")}</button>
-                  <button className="quiet-button locate" onClick={() => onLocate(item)}>{t("inText")}</button>
                 </footer>
               </>
             )}
